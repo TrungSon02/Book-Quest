@@ -27,6 +27,7 @@ The user selects the Account icon from the bottom navigation bar.
    - Current coin balance at the top.
    - Basic Account Information section.
    - Reading Preferences section.
+   - Reading Statistics entry.
    - Shop entry.
    - Coin Transaction History entry.
    - Reading Reminder Settings entry.
@@ -64,7 +65,12 @@ The user selects the Account icon from the bottom navigation bar.
    - **Enabled:** The system starts a new 21-Day program from Day 1 of the Initial Stage.
 7. The system displays a temporary success notification at the top of the screen.
 
-### 4.4 Access Shop
+### 4.4 Access Reading Statistics
+
+1. The user selects the Reading Statistics entry.
+2. The system opens the Reading Statistics page according to **UC-006: View Reading Progress**.
+
+### 4.5 Access Shop
 
 1. The user selects the Shop entry on the Account Page.
 2. The system opens the Shop.
@@ -73,17 +79,17 @@ The user selects the Account icon from the bottom navigation bar.
    - Streak Savers.
 4. The user can browse and purchase available items according to **UC-010: Redeem Rewards**.
 
-### 4.5 Access Coin Transaction History
+### 4.6 Access Coin Transaction History
 
 1. The user selects the Coin Transaction History entry.
 2. The system opens the Coin Transaction History page according to **UC-013: View Coin Transaction History**.
 
-### 4.6 Access Reading Reminder Settings
+### 4.7 Access Reading Reminder Settings
 
 1. The user selects the Reading Reminder Settings entry.
 2. The system opens the reminder settings according to **UC-011: Manage Reading Reminders**.
 
-### 4.7 Sign Out
+### 4.8 Sign Out
 
 1. The user selects the Sign Out button at the bottom of the Account Page.
 2. The system signs the user out of their account.
@@ -123,7 +129,7 @@ The user selects the Account icon from the bottom navigation bar.
 
 ### Accessing Other Account Features
 
-- The user is redirected to the corresponding page when selecting Shop, Coin Transaction History, or Reading Reminder Settings.
+- The user is redirected to the corresponding page when selecting Reading Statistics, Shop, Coin Transaction History, or Reading Reminder Settings.
 
 ## 7. Validation and Error Handling
 
@@ -150,6 +156,7 @@ The user selects the Account icon from the bottom navigation bar.
 - Users must select one English proficiency level from A1, A2, B1, B2, C1, or C2.
 - Changes to 21-Day Habit Formation Mode follow the rules defined in **UC-008: Participate in 21-Day Habit Formation Mode**.
 - The current coin balance is displayed at the top of the Account Page.
+- Reading Statistics are accessed through **UC-006: View Reading Progress**.
 - The Shop contains App Skins and Streak Savers. Purchasing and applying these items follow **UC-010: Redeem Rewards**.
 - Coin Transaction History is accessed through **UC-013: View Coin Transaction History**.
 - Reading Reminder configuration follows **UC-011: Manage Reading Reminders**.
