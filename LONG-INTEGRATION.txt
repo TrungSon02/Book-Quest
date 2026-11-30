@@ -1,0 +1,209 @@
+BOOK QUEST — BÀN GIAO PHẦN QUIZ AI CỦA LONG
+Ngày kiểm tra 30/11/2026
+
+1. Bản tích hợp và cách mở
+
+Mở thư mục gốc của repo bằng Android Studio. Nhánh feat/ai-quiz-research chứa bản tích hợp quiz.
+Backend chạy Python 3.11 trở lên và thư viện chuẩn, không cần pip install.
+Android dùng Kotlin, Jetpack Compose, coroutine, HttpURLConnection và jsoup để đọc cấu trúc EPUB.
+App dùng Room và dữ liệu EPUB trong assets theo thiết kế project đã có.
+
+APK debug có applicationId com.example.bookquest.quizdemo để cài song song với bản app của nhóm.
+Bản demo cho phép HTTP tới Python trong manifest debug. Base URL mặc định là http://127.0.0.1:8000.
+
+2. Chạy server Python
+
+Mở PowerShell ở thư mục gốc project rồi chạy
+
+    python .\backend\quiz_server.py
+
+Khi xuất hiện FOSTA API key, dán key rồi nhấn Enter. Ký tự nhập được ẩn.
+Có thể đặt biến môi trường FOSTA_API_KEY trên máy chạy server để dùng qua nhiều lần khởi động.
+Key được xử lý ở phía Python. Các file đóng gói và APK chỉ chứa URL của Python.
+Cấu hình mặc định dùng FOSTA gpt-6.2-sol và thinking/tốc độ mặc định của nhà cung cấp.
+Giữ PowerShell chạy trong suốt lúc demo. Máy chạy Python cần kết nối Internet.
+
+Mở PowerShell thứ hai để kiểm tra
+
+    Invoke-RestMethod http://127.0.0.1:8000/health
+
+Kết quả mong đợi là status ok.
+
+Thử với truyện Maya bằng HTTP
+
+    $passage = Get-Content .\backend\stories\maya_en.txt -Raw -Encoding UTF8
+    $body = @{ passage = $passage } | ConvertTo-Json
+    $quiz = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/generate -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 260
+    $quiz | ConvertTo-Json -Depth 5
+
+Mỗi request thành công sẽ gọi FOSTA hai lượt. Thử lại sẽ phát sinh các lượt gọi mới.
+
+3. Nối Android với laptop
+
+Cách đã kiểm tra là dùng ADB reverse. Trên máy này Android SDK đặt tại D:\Android.
+Chạy lệnh sau khi emulator đã mở
+
+    & 'D:\Android\platform-tools\adb.exe' devices
+    & 'D:\Android\platform-tools\adb.exe' -s emulator-5554 reverse tcp:8000 tcp:8000
+
+Với điện thoại cắm USB và bật USB debugging, thay emulator-5554 bằng số thiết bị từ adb devices.
+Khi đó URL 127.0.0.1:8000 bên trong app được chuyển tiếp tới Python trên laptop.
+
+Cài APK
+
+    & 'D:\Android\platform-tools\adb.exe' -s emulator-5554 install -r .\app\build\outputs\apk\debug\app-debug.apk
+
+Hoặc cài file Book-Quest-Long-debug.apk trong gói bàn giao.
+Mở Book Quest, chọn sách từ thư viện và vào Reading Page.
+Chọn một chương có nội dung thật, đọc đủ thời gian từng trang rồi bấm Next.
+Nếu câu đang tạo, tiếp tục đọc. Khi câu đã sẵn sàng, lần Next hợp lệ sau đó sẽ mở popup.
+
+Nếu demo qua LAN, chạy server trên địa chỉ mạng của laptop
+
+    python .\backend\quiz_server.py --host 0.0.0.0
+
+Build app với IPv4 thực của laptop, ví dụ
+
+    .\gradlew.bat "-PbookQuestQuizUrl=http://192.168.1.10:8000" :app:assembleDebug
+
+Hai máy cần truy cập được nhau qua mạng và Windows Firewall cần cho phép Python ở mạng demo.
+Đổi địa chỉ trong ví dụ thành IPv4 trên máy chạy Python. URL được ghi vào APK lúc build.
+Khi lỗi, kiểm tra /health từ máy chạy app trước rồi dùng Retry trong reader.
+
+4. Luồng đã triển khai
+
+EPUB được đọc theo spine. QuizSections phân loại từng phần XHTML dựa trên epub:type, role,
+tên file và tiêu đề. Mục lục, bản quyền, Preface và Foreword vẫn hiển thị để đọc,
+đồng thời được đánh cờ quizEligible=false. Prologue vẫn được tính.
+Nhận diện theo cấu trúc phần tử được áp dụng trước bước chuyển thành text và chia trang.
+Các liên kết epub:type=bodymatter trong mục lục được xử lý như liên kết điều hướng.
+Nếu EPUB lỗi, phần mô tả sách dự phòng được đánh cờ loại khỏi quiz.
+
+Mỗi trang đủ điều kiện sau max(3 giây, số từ x 0,1 giây) ở foreground.
+Đây là mặc định chống lướt của bản demo, nhóm có thể chỉnh tại ReadingQuizSession.minimumMillis.
+Khi số từ của các trang hợp lệ đạt ít nhất 200, app chốt toàn bộ text đã gom và gửi ngay trong nền.
+Ví dụ 120 từ và 95 từ tạo đúng một request 215 từ trước khi người dùng bấm Next lần thứ hai.
+Backend tự đánh số đoạn theo dòng trống. App giữ nguyên thứ tự text và gửi cả phần vượt ngưỡng.
+Thời gian đang ở nền hoặc đang mở popup không được tính vào trang đọc.
+
+Next khi câu đã sẵn sàng sẽ mở popup và giữ thao tác lật trang.
+Người đọc chọn A-D, Check hiện đúng/sai cùng giải thích. Continue Reading lật trang đúng một lần.
+Next lúc đang tạo câu vẫn lật trang. API trả về chỉ cập nhật trạng thái, câu mở ở lần Next sau.
+API lỗi hoặc kết quả bị validator chặn sẽ hiện Quiz unavailable · Retry. Retry gửi đúng text cũ.
+Một phiên đọc chỉ giữ một câu đang chờ hoặc đang hiển thị. Các trang đọc thêm được gom riêng.
+Các nút Check và Retry được khóa theo trạng thái để tránh nộp hoặc gửi lặp.
+
+Next quá sớm xóa chuỗi đang gom. Đoạn đã gửi và đoạn chờ Retry vẫn được giữ riêng.
+Previous, nhảy chương bằng bộ chọn và rời reader reset phiên quiz.
+Next tuần tự được đi sang chương kế tiếp và giữ chuỗi đã đọc liên tiếp.
+Đổi cỡ chữ nhận diện vùng đã đọc theo chỉ số chương và vị trí ký tự để hạn chế cộng lặp.
+Trang cuối cuốn sách không tạo request mới vì không còn Next để mở popup.
+Bản demo giữ phiên quiz qua xoay màn hình trong ViewModel. Phiên đang chờ kết thúc khi tiến trình app bị đóng.
+
+5. API và hai lượt AI
+
+GET /health trả {"status":"ok"}.
+
+POST /generate nhận {"passage":"...ít nhất 200 từ..."} và trả
+{"questionId":"...","question":"...","options":["...","...","...","..."],"correctIndex":0,"explanation":"..."}.
+
+correctIndex dùng chỉ số 0 tới 3. Bốn lựa chọn tương ứng A tới D.
+Android có connect timeout 8 giây và read timeout 255 giây.
+Mỗi lượt FOSTA có timeout 120 giây. Server xử lý một tác vụ tạo câu tại một thời điểm.
+
+Lượt 1 chọn ý hỏi, answer_span và một trích dẫn liên tục từ một đoạn đã đánh số.
+Lượt 2 kiểm tra ý đã chọn trong prompt rồi tạo một câu với bốn lựa chọn.
+Sau từng lượt, Python kiểm tra JSON, số đoạn, trích dẫn nguyên văn, độ dài và đáp án.
+Validator còn chặn lựa chọn trùng, kiểu dữ liệu sai hoặc đáp án trôi khỏi answer_span.
+Hai lượt này là chọn ý rồi tạo câu có kiểm tra. Validator chủ yếu xác minh cấu trúc và trích dẫn.
+Chất lượng suy luận và tính duy nhất của đáp án vẫn cần được đánh giá bằng cách đọc mẫu.
+Prompt nằm ở backend/prompts/select_en.txt và backend/prompts/generate_en.txt.
+
+6. Điểm nối với các bạn trong nhóm
+
+ReadingBookRoute có callback onQuizAnswered(questionId, isCorrect), gọi một lần khi nộp đáp án.
+Sơn/Phúc nối callback này vào cơ chế coin và streak đã có của app.
+Quy tắc liên quan là đúng +15 coin, sai +0, câu đúng dùng cho điều kiện Normal Mode/Normal Stage.
+Reading Stage tiếp tục dùng quy tắc riêng của luồng số từ.
+Bản bàn giao cung cấp callback. Việc ghi coin/streak vào DB cần nhóm nối vào dịch vụ tương ứng.
+
+UC-007 hiện mô tả gọi AI sau Next. Long đã chốt gọi nền khi đủ điều kiện và chỉ mở câu ở Next.
+Nhóm cần cập nhật thời điểm gọi AI trong UC-007 để thống nhất với hành vi đã triển khai.
+Ngưỡng đang dùng là 200 từ theo UC-007, với công thức thời gian demo nêu ở mục 4.
+
+7. Kiểm tra và kết quả
+
+Lệnh kiểm tra backend
+
+    python -m unittest discover -s backend -p 'test_*.py' -v
+
+Lệnh build Android và unit test
+
+    .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest
+
+Máy kiểm tra dùng JDK 21 tại C:\Program Files\Java\jdk-21.0.10 và SDK tại D:\Android.
+SDK Android 37 đã được cài thêm để build theo cấu hình compileSdk 37 của project.
+
+Backend có 8 bài kiểm tra đạt về đánh số đoạn và từ chối kết quả lỗi.
+Android unit test đã đạt, gồm kiểm tra EPUB thật của Deep Work và The Psychology of Money,
+phần XHTML trộn lời nói đầu/chương thật, lướt nhanh và đổi cách chia trang.
+
+Kiểm tra trên emulator-5554 đã chạy UI Compose, HTTP từ app tới Python thật và validator.
+Phản hồi từ model trong ca kiểm tra UI được cố định để kiểm tra chính xác thao tác và retry.
+Luồng kiểm tra gồm Preface bị loại, 120+95 từ, request trước Next, lỗi lần đầu, Retry cùng text,
+cất câu tới Next, khóa Check trước khi chọn, chấm đúng, callback một lần và Continue Reading.
+Host phục vụ ca kiểm tra này nằm ở backend/ui_test_server.py, dùng cổng 18081.
+
+Đã gọi FOSTA thật với năm đoạn từ Peter Pan trong assets, kết quả lưu tại backend/sample-results.json.
+Các đoạn có 300, 294, 238, 274 và 285 từ.
+Hai lượt bị từ chối ở 18,9 giây và 27,6 giây do trích dẫn vượt giới hạn hoặc không khớp.
+Ba câu được tạo ở 59,2 giây, 78,0 giây và 58,4 giây, có đáp án dựa trên nội dung.
+Câu về bóng của Peter có phương án ngắn, ghép ngữ pháp với câu hỏi còn vụng.
+Hai câu còn lại hỏi chi tiết trực tiếp và khá dễ. Cả ba đặt đáp án đúng ở A.
+Năm mẫu này cho thấy pipeline và cách chặn lỗi hoạt động, chất lượng câu hỏi cần tiếp tục chỉnh.
+Chưa có kiểm tra toàn bộ chuỗi thao tác UI với FOSTA thật trong cùng một lượt chạy.
+Kiểm tra FOSTA thật và kiểm tra UI/HTTP đã được thực hiện bằng hai nhóm ca riêng.
+
+Chạy lại năm lượt FOSTA khi muốn so sánh prompt
+
+    python .\backend\check_samples.py
+
+Lệnh này dùng key nhập ẩn hoặc FOSTA_API_KEY và ghi đè backend/sample-results.json.
+
+8. File cần xem khi tích hợp
+
+app/src/main/java/com/example/bookquest/ui/reading/EpubBookLoader.kt
+app/src/main/java/com/example/bookquest/ui/reading/QuizSections.kt
+app/src/main/java/com/example/bookquest/ui/reading/ReadingModels.kt
+app/src/main/java/com/example/bookquest/ui/reading/ReadingScreen.kt
+app/src/main/java/com/example/bookquest/ui/reading/ReadingQuizSession.kt
+app/src/main/java/com/example/bookquest/ui/reading/QuizApi.kt
+app/src/main/java/com/example/bookquest/ui/reading/QuestionDialog.kt
+app/src/main/AndroidManifest.xml
+app/src/debug/AndroidManifest.xml
+app/build.gradle.kts
+backend/quiz_server.py
+backend/fosta_api.py
+backend/demo.py
+backend/prompts/
+backend/test_demo.py
+
+Dùng git diff origin/master...HEAD để xem các file thêm hoặc sửa trên nhánh AI.
+
+9. Chạy kiểm thử mục lục Peter Pan
+
+Bộ lọc nhận chỉ dẫn mục lục trong OPF, kể cả tham chiếu có fragment. Mục lục
+vẫn hiển thị trong reader và không được đưa vào đoạn gửi tới Python.
+
+Để chạy hai ca kiểm thử quiz trên emulator, mở PowerShell tại thư mục gốc
+và khởi động server kiểm thử bằng python .\backend\quiz_capture_server.py.
+Server dùng cổng 18081 và trả câu hỏi cố định. Dùng PowerShell thứ hai:
+
+    adb -s emulator-5554 reverse tcp:8000 tcp:18081
+    adb -s emulator-5554 install -r .\app\build\outputs\apk\debug\app-debug.apk
+    adb -s emulator-5554 install -r .\app\build\outputs\apk\androidTest\debug\app-debug-androidTest.apk
+    adb -s emulator-5554 shell am instrument -w -e quizBridge true com.example.bookquest.quizdemo.test/androidx.test.runner.AndroidJUnitRunner
+    adb -s emulator-5554 reverse --remove tcp:8000
+
+Thay adb bằng đường dẫn tới adb.exe nếu lệnh chưa có trong PATH. Dừng server
+kiểm thử bằng Ctrl+C. Để demo AI thật, chạy lại bước 2 và chuyển tiếp tới cổng 8000.

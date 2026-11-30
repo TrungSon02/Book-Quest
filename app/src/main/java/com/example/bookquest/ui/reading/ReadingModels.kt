@@ -11,7 +11,8 @@ data class ReadingChapter(
     val title: String,
     val pages: List<String>,
     val questions: List<ReadingQuestion> = emptyList(),
-    val pageQuestions: List<ReadingQuestion?> = emptyList()
+    val pageQuestions: List<ReadingQuestion?> = emptyList(),
+    val quizEligible: Boolean = true
 )
 
 data class ReadingBook(

@@ -1,0 +1,65 @@
+[
+  {
+    "entry": "Peter_Pan_split_008.html",
+    "words": 300,
+    "error": "Selected quotation exceeds the prompt limit.",
+    "seconds": 18.9
+  },
+  {
+    "entry": "Peter_Pan_split_009.html",
+    "words": 294,
+    "quiz": {
+      "questionId": "95b87d4d-093a-4ead-90e5-06a396c14323",
+      "question": "What happened to the boy’s shadow when Nana quickly closed the window?",
+      "options": [
+        "snapped it off",
+        "hung it out at the window",
+        "found it in her mouth",
+        "left it beside the children"
+      ],
+      "correctIndex": 0,
+      "explanation": "When Nana closed the window, the boy’s shadow had not escaped, and the slamming window snapped it off."
+    },
+    "seconds": 59.2
+  },
+  {
+    "entry": "Peter_Pan_split_010.html",
+    "words": 238,
+    "quiz": {
+      "questionId": "56b2cc5a-73f2-4a13-9c90-deacc9713038",
+      "question": "What was Tinker Bell looking for as she searched the nursery?",
+      "options": [
+        "Peter’s shadow",
+        "the nursery’s night-lights",
+        "a skeleton leaf",
+        "the fairy dust"
+      ],
+      "correctIndex": 0,
+      "explanation": "The passage states that Tinker Bell was moving through the nursery looking for Peter’s shadow."
+    },
+    "seconds": 78.0
+  },
+  {
+    "entry": "Peter_Pan_split_011.html",
+    "words": 274,
+    "error": "Trích dẫn không khớp nguyên văn/số đoạn hoặc dài quá 80 đơn vị.",
+    "seconds": 27.6
+  },
+  {
+    "entry": "Peter_Pan_split_012.html",
+    "words": 285,
+    "quiz": {
+      "questionId": "f02df1c4-a1be-4419-8dbf-ba91c3d331ed",
+      "question": "What were the lost boys doing on this evening?",
+      "options": [
+        "looking for Peter",
+        "looking for the lost boys",
+        "looking for the pirates",
+        "looking for the redskins"
+      ],
+      "correctIndex": 0,
+      "explanation": "On this evening, the passage states that the lost boys were out looking for Peter."
+    },
+    "seconds": 58.4
+  }
+]

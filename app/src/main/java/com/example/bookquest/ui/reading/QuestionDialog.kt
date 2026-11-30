@@ -1,5 +1,7 @@
 package com.example.bookquest.ui.reading
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,7 +46,8 @@ fun QuestionDialog(
     onDismiss: () -> Unit,
     showSummary: Boolean = true,
     onAnswered: (correct: Boolean) -> Unit = {},
-    onDone: () -> Unit = onDismiss
+    onDone: () -> Unit = onDismiss,
+    allowDismiss: Boolean = true
 ) {
     var questionIndex by rememberSaveable { mutableIntStateOf(0) }
     var selectedIndex by rememberSaveable { mutableIntStateOf(-1) }
@@ -60,7 +63,7 @@ fun QuestionDialog(
     }
 
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (allowDismiss) onDismiss() },
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
@@ -84,7 +87,7 @@ fun QuestionDialog(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimary
                     )
-                    IconButton(
+                    if (allowDismiss) IconButton(
                         onClick = onDismiss,
                         modifier = Modifier.align(Alignment.CenterEnd)
                     ) {
@@ -97,7 +100,7 @@ fun QuestionDialog(
                 }
 
                 Column(
-                    modifier = Modifier.padding(20.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     if (finished) {
@@ -141,7 +144,7 @@ fun QuestionDialog(
                             ) {
                                 RadioButton(selected = isSelected, onClick = null)
                                 Spacer(Modifier.width(12.dp))
-                                Text(text = option, style = MaterialTheme.typography.bodyLarge)
+                                Text(text = "${'A' + index}. $option", style = MaterialTheme.typography.bodyLarge)
                             }
                         }
 
@@ -196,7 +199,7 @@ fun QuestionDialog(
                                     !checked -> "Check"
                                     questionIndex < questions.lastIndex -> "Next"
                                     showSummary -> "Finish"
-                                    else -> "Continue"
+                                    else -> "Continue Reading"
                                 }
                             )
                         }
