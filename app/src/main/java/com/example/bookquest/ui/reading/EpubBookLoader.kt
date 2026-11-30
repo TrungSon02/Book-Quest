@@ -19,6 +19,8 @@ object EpubBookLoader {
     const val DEFAULT_WORDS_PER_PAGE = 300
     private const val MAX_WORDS_PER_CHAPTER_PART = 2400
 
+    private data class TocReference(val title: String, val fragment: String?)
+
     suspend fun loadFromAssets(
         context: Context,
         book: BookEntity,
@@ -72,7 +74,24 @@ object EpubBookLoader {
 
         val manifest = mutableMapOf<String, String>()
         val spineIds = mutableListOf<String>()
+        val tocReferencesByPath = mutableMapOf<String, TocReference>()
         var ncxHref: String? = null
+
+        val referencePattern = Regex("<reference\\b([^>]*)/?>", RegexOption.IGNORE_CASE)
+        for (match in referencePattern.findAll(opfXml)) {
+            val attrs = parseXmlAttributes(match.groupValues[1])
+            if (attrs["type"]?.split(Regex("\\s+"))?.any { it.equals("toc", ignoreCase = true) } != true)
+                continue
+            val href = attrs["href"]?.takeIf { it.isNotBlank() } ?: continue
+            val fragment = href.substringAfter('#', "").takeIf { it.isNotBlank() }?.let {
+                decodeEpubPath(it)
+            }
+            val path = resolveRelativePath(opfDir, href)
+            tocReferencesByPath.putIfAbsent(
+                path,
+                TocReference(attrs["title"].orEmpty(), fragment)
+            )
+        }
 
         val itemTagRegex = Regex("<item\\b([^>]*)/?>", RegexOption.IGNORE_CASE)
         for (match in itemTagRegex.findAll(opfXml)) {
@@ -107,7 +126,7 @@ object EpubBookLoader {
             }
         }
 
-        val rawSections = mutableListOf<Pair<String, String>>()
+        val rawSections = mutableListOf<BookSection>()
         val visitedPaths = mutableSetOf<String>()
 
         for (idref in spineIds) {
@@ -116,42 +135,28 @@ object EpubBookLoader {
             if (!visitedPaths.add(resolvedPath)) continue
             val html = textEntries[resolvedPath] ?: continue
 
-            val subChapters = splitHtmlIntoHeadingChapters(html)
-            if (subChapters.size > 1 && spineIds.size <= 5) {
-                rawSections.addAll(subChapters)
-            } else {
-                val extractedHeading = extractFirstHeading(html)
-                val cleanText = htmlToFormattedText(html)
-                if (countWordsAndCjk(cleanText) >= 35) {
-                    val title = tocTitlesByPath[resolvedPath]
-                        ?.takeIf { it.isNotBlank() }
-                        ?: extractedHeading?.takeIf { it.isNotBlank() && it.length <= 90 }
-                        ?: ""
-                    rawSections += title to cleanText
-                }
-            }
-        }
-
-        val expandedSections = mutableListOf<Pair<String, String>>()
-        for ((index, section) in rawSections.withIndex()) {
-            val baseTitle = section.first.ifBlank { "Chapter ${index + 1}" }
-            val parts = paginateText(section.second, MAX_WORDS_PER_CHAPTER_PART)
-            if (parts.size <= 1) {
-                expandedSections += baseTitle to section.second
-            } else {
-                parts.forEachIndexed { partIndex, partText ->
-                    expandedSections += "$baseTitle (Part ${partIndex + 1})" to partText
-                }
-            }
-        }
-
-        return expandedSections.mapNotNull { (displayTitle, bodyText) ->
-            val initialPages = paginateText(bodyText, wordsPerPage)
-            if (initialPages.isEmpty()) return@mapNotNull null
-            ReadingChapter(
-                title = displayTitle,
-                pages = initialPages
+            val tocReference = tocReferencesByPath[resolvedPath]
+            rawSections += QuizSections.read(
+                html = html,
+                path = resolvedPath,
+                tocTitle = tocReference?.title?.takeIf { it.isNotBlank() }
+                    ?: tocTitlesByPath[resolvedPath],
+                splitAtHeadings = spineIds.size <= 5,
+                tocFragment = tocReference?.fragment,
+                tocDocument = tocReference != null && tocReference.fragment == null
             )
+        }
+
+        return rawSections.flatMapIndexed { index, section ->
+            val title = section.title.ifBlank { "Chapter ${index + 1}" }
+            val parts = paginateText(section.text, MAX_WORDS_PER_CHAPTER_PART)
+            parts.mapIndexed { part, text ->
+                ReadingChapter(
+                    title = if (parts.size == 1) title else "$title (Part ${part + 1})",
+                    pages = paginateText(text, wordsPerPage),
+                    quizEligible = section.eligible
+                )
+            }
         }
     }
 
@@ -223,6 +228,7 @@ object EpubBookLoader {
             return dbChapters.map { ch ->
                 ReadingChapter(
                     title = "Chapter ${ch.number}: ${ch.title}",
+                    quizEligible = false,
                     pages = paginateText("${ch.title}\n\n${book.description}", wordsPerPage)
                 )
             }
@@ -230,6 +236,7 @@ object EpubBookLoader {
         return listOf(
             ReadingChapter(
                 title = "Chapter 1",
+                quizEligible = false,
                 pages = paginateText(book.description, wordsPerPage).ifEmpty { listOf(book.description) }
             )
         )
@@ -258,12 +265,14 @@ object EpubBookLoader {
     }
 
     private fun resolveRelativePath(baseDir: String, rawHref: String): String {
-        val cleanHref = runCatching {
-            URLDecoder.decode(rawHref.substringBefore('#'), "UTF-8")
-        }.getOrDefault(rawHref.substringBefore('#'))
+        val cleanHref = decodeEpubPath(rawHref.substringBefore('#'))
         val combined = if (baseDir.isEmpty()) cleanHref else "$baseDir/$cleanHref"
         return normalizeZipPath(combined)
     }
+
+    private fun decodeEpubPath(value: String): String = runCatching {
+        URLDecoder.decode(value.replace("+", "%2B"), "UTF-8")
+    }.getOrDefault(value)
 
     private fun parseXmlAttributes(attrString: String): Map<String, String> {
         val attrs = mutableMapOf<String, String>()
@@ -292,41 +301,6 @@ object EpubBookLoader {
                 outMap[resolved] = label
             }
         }
-    }
-
-    private fun splitHtmlIntoHeadingChapters(html: String): List<Pair<String, String>> {
-        val bodyHtml = stripNonBodyHtml(html)
-        val headingRegex = Regex("<h[12][^>]*>(.*?)</h[12]>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
-        val matches = headingRegex.findAll(bodyHtml).toList()
-        if (matches.size < 2) return emptyList()
-
-        val result = mutableListOf<Pair<String, String>>()
-        for (i in matches.indices) {
-            val title = decodeHtmlEntities(
-                matches[i].groupValues[1].replace(Regex("<[^>]+>"), " ").replace(Regex("\\s+"), " ").trim()
-            )
-            val start = matches[i].range.last + 1
-            val end = if (i + 1 < matches.size) matches[i + 1].range.first else bodyHtml.length
-            if (start < end) {
-                val sectionText = htmlToFormattedText(bodyHtml.substring(start, end))
-                if (countWordsAndCjk(sectionText) >= 50) {
-                    result += title to sectionText
-                }
-            }
-        }
-        return result
-    }
-
-    private fun extractFirstHeading(html: String): String? {
-        val body = stripNonBodyHtml(html)
-        val match = Regex("<h[1-3][^>]*>(.*?)</h[1-3]>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
-            .find(body) ?: return null
-        return decodeHtmlEntities(
-            match.groupValues[1]
-                .replace(Regex("<[^>]+>"), " ")
-                .replace(Regex("\\s+"), " ")
-                .trim()
-        )
     }
 
     private fun stripNonBodyHtml(html: String): String {

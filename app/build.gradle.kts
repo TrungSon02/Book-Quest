@@ -11,6 +11,8 @@ android {
     }
 
     defaultConfig {
+        val endpoint = providers.gradleProperty("bookQuestQuizUrl").orElse("http://127.0.0.1:8000").get()
+        buildConfigField("String", "QUIZ_BASE_URL", "\"" + endpoint.trimEnd('/') + "\"")
         applicationId = "com.example.bookquest"
         minSdk = 24
         targetSdk = 37
@@ -21,6 +23,7 @@ android {
     }
 
     buildTypes {
+        debug { applicationIdSuffix = ".quizdemo" }
         release {
             optimization {
                 enable = false
@@ -32,11 +35,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 }
 
 dependencies {
+    implementation("org.jsoup:jsoup:1.18.3")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
@@ -46,8 +51,8 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
+    implementation("androidx.room:room-runtime:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")
     implementation(libs.androidx.material3)
