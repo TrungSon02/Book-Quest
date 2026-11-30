@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -47,6 +48,7 @@ import com.example.bookquest.R
 import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import coil.compose.AsyncImage
 import data.AppDatabase
 
@@ -94,7 +96,13 @@ fun HomePage(
             genreName = genre
         )
     }
-    val books by booksFlow.collectAsState(initial = emptyList())
+    // null means "still loading", so we don't flash "no books" before the first result arrives
+    val loadedBooks by booksFlow.collectAsState(initial = null)
+    val books = loadedBooks ?: emptyList()
+
+    // Used by the "no books" message
+    val filtersActive = genre != null || level != null
+    val showNoBooksMessage = loadedBooks != null && books.isEmpty()
 
     // Genre names for the dropdown, read from the database
     val genreNamesFlow = remember {
@@ -180,6 +188,23 @@ fun HomePage(
             columns = StaggeredGridCells.Adaptive(minSize = 150.dp),
             modifier = Modifier.weight(1f)
         ) {
+            if (showNoBooksMessage) {
+                item(span = StaggeredGridItemSpan.FullLine) {
+                    NoBooksMessage(
+                        text = if (filtersActive) {
+                            "No books match the selected criteria."
+                        } else {
+                            "No matching books were found."
+                        },
+                        hint = if (filtersActive) {
+                            "Try a different genre or level, or choose \"All\"."
+                        } else {
+                            "Check the spelling, or search by a different title or author."
+                        }
+                    )
+                }
+            }
+
             items(
                 items = books,
                 key = { bookWithGenres -> bookWithGenres.book.id ?: 0L }
@@ -348,6 +373,34 @@ private fun ImageBadge(text: String, modifier: Modifier = Modifier) {
             fontWeight = FontWeight.Bold,
             color = Color.White,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+        )
+    }
+}
+
+@Composable
+private fun NoBooksMessage(
+    text: String,
+    hint: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 48.dp)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = hint,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
         )
     }
 }
