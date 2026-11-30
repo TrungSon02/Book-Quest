@@ -1,4 +1,4 @@
-package com.example.bookquest.ui
+package com.example.bookquest.ui.home
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +49,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import data.AppDatabase
 
@@ -71,44 +72,24 @@ fun HomePage(
     modifier: Modifier = Modifier,
     onBookClick: (Long) -> Unit = {}
 ){
-    var query by rememberSaveable { mutableStateOf("") }
     val quote = rememberSaveable { motivationQuotes.random() }
-    var recommendedOnly by rememberSaveable { mutableStateOf(false) }
-    var genre by rememberSaveable { mutableStateOf<String?>(null) }
-    var level by rememberSaveable { mutableStateOf<String?>(null) }
+    val viewModel: HomeViewModel = viewModel()
 
-    //Get a Context so we can open the database
-    val context = LocalContext.current
+    val query by viewModel.query.collectAsState()
+    val genre by viewModel.genre.collectAsState()
+    val level by viewModel.level.collectAsState()
+    val recommendationsOn by viewModel.recommendationsOn.collectAsState()
+    val genreNames by viewModel.genreNames.collectAsState()
+    val booksState by viewModel.booksState.collectAsState()
 
-    //Open the database once, and get the DAO from it
-    val database = remember {
-        AppDatabase.get(context)
+    val books = when (val state = booksState) {
+        is BooksUiState.Success -> state.books
+        else -> emptyList()
     }
-    val bookDao = remember {
-        database.bookDao()
-    }
 
-    // Ask the database again whenever query, genre or level changes
-    val booksFlow = remember(query, genre, level) {
-        bookDao.searchBooks(
-            searchText = query.trim(),
-            level = level,
-            genreName = genre
-        )
-    }
-    // null means "still loading", so we don't flash "no books" before the first result arrives
-    val loadedBooks by booksFlow.collectAsState(initial = null)
-    val books = loadedBooks ?: emptyList()
-
-    // Used by the "no books" message
+// Used by the "no books" message
     val filtersActive = genre != null || level != null
-    val showNoBooksMessage = loadedBooks != null && books.isEmpty()
-
-    // Genre names for the dropdown, read from the database
-    val genreNamesFlow = remember {
-        bookDao.getGenreNames()
-    }
-    val genreNames by genreNamesFlow.collectAsState(initial = emptyList())
+    val showNoBooksMessage = booksState is BooksUiState.Success && books.isEmpty()
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -128,7 +109,7 @@ fun HomePage(
         //Search Bar
         OutlinedTextField(
             value = query,
-            onValueChange = { query = it },
+            onValueChange = { viewModel.onQueryChange(it) },
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text("Search books, authors...") },
             leadingIcon = {
@@ -149,12 +130,12 @@ fun HomePage(
             modifier = Modifier.fillMaxWidth()
         ) {
             FilterChip(
-                selected = recommendedOnly,
-                onClick = { recommendedOnly = !recommendedOnly },
+                selected = recommendationsOn,
+                onClick = { viewModel.onRecommendationsToggle() },
                 label = { Text("Recommended") }
             )
-            FilterDropdownChip("Genre", genreNames, genre) { genre = it }
-            FilterDropdownChip("Level", englishLevels, level) { level = it }
+            FilterDropdownChip("Genre", genreNames, genre) { viewModel.onGenreChange(it) }
+            FilterDropdownChip("Level", englishLevels, level) { viewModel.onLevelChange(it) }
         }
 
         if(1==2) { //Change with the checking if user has read any books afterward
@@ -188,6 +169,16 @@ fun HomePage(
             columns = StaggeredGridCells.Adaptive(minSize = 150.dp),
             modifier = Modifier.weight(1f)
         ) {
+            val state = booksState
+            if (state is BooksUiState.Error) {
+                item(span = StaggeredGridItemSpan.FullLine) {
+                    NoBooksMessage(
+                        text = state.message,
+                        hint = "Please close the app and try again."
+                    )
+                }
+            }
+
             if (showNoBooksMessage) {
                 item(span = StaggeredGridItemSpan.FullLine) {
                     NoBooksMessage(

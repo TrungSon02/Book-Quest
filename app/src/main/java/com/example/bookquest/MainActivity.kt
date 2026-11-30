@@ -19,7 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
-import com.example.bookquest.ui.HomePage
+import com.example.bookquest.ui.home.HomePage
 import com.example.bookquest.ui.reading.ReadingBookRoute
 import com.example.bookquest.ui.theme.BookQuestTheme
 
