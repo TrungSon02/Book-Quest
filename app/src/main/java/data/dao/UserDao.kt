@@ -53,6 +53,10 @@ interface UserDao {
     @Query("SELECT genre_id FROM user_genres WHERE user_id = :userId")
     suspend fun getUserGenreIds(userId: Long): List<Long>
 
+    // UC-003: react to saved genre preference changes.
+    @Query("SELECT genre_id FROM user_genres WHERE user_id = :userId ORDER BY genre_id")
+    fun observeUserGenreIds(userId: Long): Flow<List<Long>>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertUserBooks(refs: List<UserBookCrossRef>)
 
