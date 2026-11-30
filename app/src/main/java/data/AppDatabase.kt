@@ -27,8 +27,8 @@ private val MIGRATION_1_2 = object : Migration(1, 2) {
                 username              TEXT NOT NULL,
                 email                 TEXT NOT NULL,
                 password_hash         TEXT NOT NULL,
-                reading_goal          TEXT CHECK (reading_goal IN ('HABIT_FORMATION', 'ENGLISH_PRACTICE')),
                 english_level         TEXT CHECK (english_level IN ('A1', 'A2', 'B1', 'B2', 'C1', 'C2')),
+                habit_mode_enabled    INTEGER NOT NULL DEFAULT 1,
                 preferences_completed INTEGER NOT NULL DEFAULT 0,
                 created_at            TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )

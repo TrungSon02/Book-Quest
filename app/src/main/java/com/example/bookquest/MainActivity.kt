@@ -28,14 +28,16 @@ import com.example.bookquest.ui.theme.BookQuestTheme
 fun BookQuestApp(){
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var selectedBookId by rememberSaveable { mutableStateOf<Long?>(null) }
-    //Set this to a new user's id to open the preference page
     var preferenceUserId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     val activePreferenceUserId = preferenceUserId
     if (activePreferenceUserId != null) {
         PreferencePage(
             userId = activePreferenceUserId,
-            onFinished = { preferenceUserId = null }
+            onFinished = {
+                preferenceUserId = null
+                selectedTab = 0
+            }
         )
         return
     }
@@ -71,7 +73,6 @@ fun BookQuestApp(){
                 onBookClick = { bookId -> selectedBookId = bookId }
             )
             1 -> Text("Account", Modifier.padding(innerPadding)) // placeholder
-
         }
     }
 }

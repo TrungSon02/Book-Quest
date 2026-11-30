@@ -16,21 +16,24 @@ interface PreferenceDao {
     @Query("SELECT * FROM genres ORDER BY genre_name")
     fun getGenres(): Flow<List<GenreEntity>>
 
-    //CHECK IF USER ALREADY FINISHED THE PREFERENCE PAGE
-    @Query("SELECT preferences_completed FROM users WHERE user_id = :userId")
-    suspend fun isPreferencesCompleted(userId: Long): Boolean?
+    //LOAD SAVED PREFERENCES (pre-fills the page when the user edits them later)
+    @Query("SELECT * FROM users WHERE user_id = :userId LIMIT 1")
+    suspend fun getUser(userId: Long): UserEntity?
+
+    @Query("SELECT genre_id FROM user_genres WHERE user_id = :userId")
+    suspend fun getUserGenreIds(userId: Long): List<Long>
 
     //SAVE PREFERENCES
     @Query(
         """
     UPDATE users
-    SET reading_goal = :goal,
-        english_level = :level,
+    SET english_level = :level,
+        habit_mode_enabled = :habitMode,
         preferences_completed = 1
     WHERE user_id = :userId
     """
     )
-    suspend fun updatePreferences(userId: Long, goal: String, level: String)
+    suspend fun updatePreferences(userId: Long, level: String, habitMode: Boolean)
 
     @Query("DELETE FROM user_genres WHERE user_id = :userId")
     suspend fun clearUserGenres(userId: Long)
@@ -38,20 +41,16 @@ interface PreferenceDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertUserGenres(refs: List<UserGenreCrossRef>)
 
-    //Do the 3 steps together: if one fails, nothing is saved
     @Transaction
     suspend fun savePreferences(
         userId: Long,
-        goal: String,
         level: String,
+        habitMode: Boolean,
         genreIds: List<Long>
     ) {
-        updatePreferences(userId, goal, level)
+        updatePreferences(userId, level, habitMode)
         clearUserGenres(userId)
         insertUserGenres(genreIds.map { genreId -> UserGenreCrossRef(userId, genreId) })
     }
 
-    //TEMP: for testing only, the register page (2.2) should insert users instead
-    @Insert
-    suspend fun insertUser(user: UserEntity): Long
 }

@@ -6,12 +6,6 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-//Options for the preference page (names match books.english_level for the levels)
-enum class ReadingGoal(val label: String, val description: String) {
-    HABIT_FORMATION("Build a reading habit", "Read a little every day and stay consistent"),
-    ENGLISH_PRACTICE("Practice English reading", "Improve vocabulary and comprehension")
-}
-
 enum class EnglishLevel(val label: String) {
     A1("A1 · Beginner"),
     A2("A2 · Elementary"),
@@ -30,8 +24,8 @@ data class UserEntity(
     val username: String,
     val email: String,
     @ColumnInfo(name = "password_hash") val passwordHash: String,
-    @ColumnInfo(name = "reading_goal") val readingGoal: String? = null,
     @ColumnInfo(name = "english_level") val englishLevel: String? = null,
+    @ColumnInfo(name = "habit_mode_enabled", defaultValue = "1") val habitModeEnabled: Boolean = true,
     @ColumnInfo(name = "preferences_completed", defaultValue = "0") val preferencesCompleted: Boolean = false,
     @ColumnInfo(name = "created_at", defaultValue = "CURRENT_TIMESTAMP") val createdAt: String
 )
