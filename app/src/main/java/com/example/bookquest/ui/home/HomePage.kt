@@ -1,10 +1,10 @@
-package com.example.bookquest.ui
+package com.example.bookquest.ui.home
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
@@ -44,6 +46,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.bookquest.R
 import androidx.compose.material3.FilterChip
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import data.AppDatabase
+
 private val motivationQuotes = listOf(
     "A book is a gift you can open again and again",
     "We read to know we are not alone",
@@ -56,16 +65,31 @@ private val motivationQuotes = listOf(
 )
 
 //Testing data
-private val genres = listOf("Self-help", "Fiction", "Fantasy", "Science", "History", "Business")
-private val levels = listOf("A1", "A2", "B1", "B2", "C1", "C2")
+private val englishLevels = listOf("A1", "A2", "B1", "B2", "C1", "C2")
 
 @Composable
-fun HomePage(modifier: Modifier = Modifier){
-    var query by rememberSaveable { mutableStateOf("") }
+fun HomePage(
+    modifier: Modifier = Modifier,
+    onBookClick: (Long) -> Unit = {}
+){
     val quote = rememberSaveable { motivationQuotes.random() }
-    var recommendedOnly by rememberSaveable { mutableStateOf(false) }
-    var genre by rememberSaveable { mutableStateOf<String?>(null) }
-    var level by rememberSaveable { mutableStateOf<String?>(null) }
+    val viewModel: HomeViewModel = viewModel()
+
+    val query by viewModel.query.collectAsState()
+    val genre by viewModel.genre.collectAsState()
+    val level by viewModel.level.collectAsState()
+    val recommendationsOn by viewModel.recommendationsOn.collectAsState()
+    val genreNames by viewModel.genreNames.collectAsState()
+    val booksState by viewModel.booksState.collectAsState()
+
+    val books = when (val state = booksState) {
+        is BooksUiState.Success -> state.books
+        else -> emptyList()
+    }
+
+// Used by the "no books" message
+    val filtersActive = genre != null || level != null
+    val showNoBooksMessage = booksState is BooksUiState.Success && books.isEmpty()
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -85,7 +109,7 @@ fun HomePage(modifier: Modifier = Modifier){
         //Search Bar
         OutlinedTextField(
             value = query,
-            onValueChange = { query = it },
+            onValueChange = { viewModel.onQueryChange(it) },
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text("Search books, authors...") },
             leadingIcon = {
@@ -106,12 +130,12 @@ fun HomePage(modifier: Modifier = Modifier){
             modifier = Modifier.fillMaxWidth()
         ) {
             FilterChip(
-                selected = recommendedOnly,
-                onClick = { recommendedOnly = !recommendedOnly },
+                selected = recommendationsOn,
+                onClick = { viewModel.onRecommendationsToggle() },
                 label = { Text("Recommended") }
             )
-            FilterDropdownChip("Genre", genres, genre) { genre = it }
-            FilterDropdownChip("Level", levels, level) { level = it }
+            FilterDropdownChip("Genre", genreNames, genre) { viewModel.onGenreChange(it) }
+            FilterDropdownChip("Level", englishLevels, level) { viewModel.onLevelChange(it) }
         }
 
         if(1==2) { //Change with the checking if user has read any books afterward
@@ -145,8 +169,53 @@ fun HomePage(modifier: Modifier = Modifier){
             columns = StaggeredGridCells.Adaptive(minSize = 150.dp),
             modifier = Modifier.weight(1f)
         ) {
-            items(20){
-                BookBox()
+            val state = booksState
+            if (state is BooksUiState.Error) {
+                item(span = StaggeredGridItemSpan.FullLine) {
+                    NoBooksMessage(
+                        text = state.message,
+                        hint = "Please close the app and try again."
+                    )
+                }
+            }
+
+            if (showNoBooksMessage) {
+                item(span = StaggeredGridItemSpan.FullLine) {
+                    NoBooksMessage(
+                        text = if (filtersActive) {
+                            "No books match the selected criteria."
+                        } else {
+                            "No matching books were found."
+                        },
+                        hint = if (filtersActive) {
+                            "Try a different genre or level, or choose \"All\"."
+                        } else {
+                            "Check the spelling, or search by a different title or author."
+                        }
+                    )
+                }
+            }
+
+            items(
+                items = books,
+                key = { bookWithGenres -> bookWithGenres.book.id ?: 0L }
+            ) { bookWithGenres ->
+
+                // Take the pieces out of the combined object
+                val book = bookWithGenres.book
+                val genreNames = bookWithGenres.genres.map { genre -> genre.name }
+
+                // Pass them to the card one by one
+                BookBox(
+                    coverPath = book.coverPath,
+                    title = book.title,
+                    author = book.author,
+                    engLevel = book.level,
+                    description = book.description,
+                    genres = genreNames,
+                    progress = 0,
+                    onClick = { book.id?.let(onBookClick) }
+                )
             }
         }
     }
@@ -185,13 +254,13 @@ private fun FilterDropdownChip(
 @Composable
 fun BookBox(
     modifier: Modifier = Modifier,
-    img: Int = R.drawable.sample_cover,
+    coverPath: String = "",
     engLevel: String = "C1",
-    progress: Int = 67,
-    title: String = "Atomic Habits",
-    author: String = "James Clear",
-    category: String = "Self-help",
-    description: String = "An Easy & Proven Way to Build Good Habits and Break Bad Ones",
+    progress: Int = 0,
+    title: String = "",
+    author: String = "",
+    genres: List<String> = listOf("Self-help"),
+    description: String = "",
     onClick: () -> Unit = {}
 ) {
     Card(
@@ -211,10 +280,13 @@ fun BookBox(
                     .fillMaxWidth()
                     .align(Alignment.CenterHorizontally)
             ){
-                Image(
-                    painter = painterResource(img),
+                //Image Cover
+                AsyncImage(
+                    model = "file:///android_asset/$coverPath",
                     contentDescription = title,
                     contentScale = ContentScale.Crop,
+                    placeholder = painterResource(R.drawable.sample_cover),
+                    error = painterResource(R.drawable.sample_cover),
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(2f / 3f)
@@ -226,6 +298,7 @@ fun BookBox(
                 ImageBadge(engLevel, Modifier.align(Alignment.BottomEnd))
             }
 
+            //Title
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
@@ -233,6 +306,8 @@ fun BookBox(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+
+            //Author
             Text(
                 text = "By $author",
                 style = MaterialTheme.typography.bodySmall,
@@ -240,17 +315,31 @@ fun BookBox(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.secondaryContainer
+
+            //Genres
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text(
-                    text = category,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                )
+                genres.forEach { genreName ->
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.secondaryContainer
+                    ) {
+                        Text(
+                            text = genreName,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(
+                                horizontal = 8.dp,
+                                vertical = 2.dp
+                            )
+                        )
+                    }
+                }
             }
+
+            //Description
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
@@ -275,6 +364,34 @@ private fun ImageBadge(text: String, modifier: Modifier = Modifier) {
             fontWeight = FontWeight.Bold,
             color = Color.White,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+        )
+    }
+}
+
+@Composable
+private fun NoBooksMessage(
+    text: String,
+    hint: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 48.dp)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = hint,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
         )
     }
 }
