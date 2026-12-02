@@ -18,6 +18,7 @@ import data.entity.UserBookCrossRef
 import data.entity.UserEntity
 import data.entity.UserGenreCrossRef
 import data.entity.UserLibraryEntity
+import data.dao.PreferenceDao
 
 @Database(
     entities = [
@@ -40,6 +41,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun bookDao(): BookDao
     abstract fun userDao(): UserDao
     abstract fun readingDao(): ReadingDao
+    abstract fun preferenceDao(): PreferenceDao
 
     companion object {
         @Volatile private var instance: AppDatabase? = null

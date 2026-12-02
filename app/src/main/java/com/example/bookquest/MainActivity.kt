@@ -35,11 +35,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.example.bookquest.ui.home.HomePage
 import androidx.compose.ui.unit.dp
 import com.example.bookquest.ui.auth.AuthRoute
+import com.example.bookquest.ui.PreferencePage
 import com.example.bookquest.ui.reading.ReadingBookRoute
 import com.example.bookquest.ui.theme.BookQuestTheme
 import data.AppDatabase
-
-private const val PREFERENCE_SCREEN_IMPLEMENTED = false
 
 @Composable
 fun BookQuestApp() {
@@ -55,7 +54,7 @@ fun BookQuestApp() {
                 authenticatedUserId = user.id
                 // UC-001: new registrations (and unconfigured users) go to Preference Page once implemented;
                 // until then, fall back directly to HomePage.
-                needsPreferences = PREFERENCE_SCREEN_IMPLEMENTED && isNewUser
+                needsPreferences = isNewUser
                 selectedTab = 0
                 selectedBookId = null
             }
@@ -63,9 +62,14 @@ fun BookQuestApp() {
         return
     }
 
-    if (PREFERENCE_SCREEN_IMPLEMENTED && needsPreferences) {
-        // TODO: Render PreferenceScreen(userId = currentUserId, onCompleted = { needsPreferences = false })
-        needsPreferences = false
+    if (needsPreferences) {
+        PreferencePage(
+            userId = currentUserId,
+            onFinished = {
+                needsPreferences = false
+                selectedTab = 0
+            }
+        )
         return
     }
 

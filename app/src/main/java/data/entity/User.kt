@@ -6,6 +6,15 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
+enum class EnglishLevel(val label: String) {
+    A1("A1 · Beginner"),
+    A2("A2 · Elementary"),
+    B1("B1 · Intermediate"),
+    B2("B2 · Upper-intermediate"),
+    C1("C1 · Advanced"),
+    C2("C2 · Proficient")
+}
+
 @Entity(
     tableName = "users",
     indices = [
