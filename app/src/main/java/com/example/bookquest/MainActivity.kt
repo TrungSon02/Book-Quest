@@ -2,6 +2,7 @@ package com.example.bookquest
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.example.bookquest.ui.auth.AuthRoute
 import com.example.bookquest.ui.PreferencePage
 import com.example.bookquest.ui.reading.ReadingBookRoute
+import com.example.bookquest.ui.settings.SettingTab
 import com.example.bookquest.ui.theme.BookQuestTheme
 import data.AppDatabase
 
@@ -46,6 +48,8 @@ fun BookQuestApp() {
     var needsPreferences by rememberSaveable { mutableStateOf(false) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var selectedBookId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var editingPreferences by rememberSaveable { mutableStateOf(false) }
+    var pendingNotice by rememberSaveable { mutableStateOf<String?>(null) }
 
     val currentUserId = authenticatedUserId
     if (currentUserId == null) {
@@ -68,6 +72,18 @@ fun BookQuestApp() {
             onFinished = {
                 needsPreferences = false
                 selectedTab = 0
+            }
+        )
+        return
+    }
+
+    if (editingPreferences) {
+        BackHandler { editingPreferences = false }
+        PreferencePage(
+            userId = currentUserId,
+            onFinished = {
+                editingPreferences = false
+                pendingNotice = "Reading preferences updated"
             }
         )
         return
@@ -103,14 +119,19 @@ fun BookQuestApp() {
                 modifier = Modifier.padding(innerPadding),
                 onBookClick = { bookId -> selectedBookId = bookId }
             )
-            1 -> AccountTab(
+            1 -> SettingTab(
                 userId = currentUserId,
-                onLogout = {
+                onEditPreferences = { editingPreferences = true },
+                onSignOut = {
                     authenticatedUserId = null
                     needsPreferences = false
+                    editingPreferences = false
+                    pendingNotice = null
                     selectedBookId = null
                     selectedTab = 0
                 },
+                pendingNotice = pendingNotice,
+                onNoticeConsumed = { pendingNotice = null },
                 modifier = Modifier.padding(innerPadding)
             )
         }
