@@ -60,14 +60,67 @@ The user clicks the Next Page button, and the accumulated word count from eligib
 - The user can continue reading.
 - The accumulated reading content and word count are preserved for a future generation attempt.
 
-## 7. Validation and Error Handling
+## 8. Acceptance Criteria
 
-| Condition | Expected System Response |
-|---|---|
-| Accumulated word count is below 200 words | Do not generate a question. |
-| User advances before satisfying the minimum reading time | Reset the entire accumulated reading content and word count. |
-| AI model fails to generate a question | Display an error message and preserve the accumulated reading content and word count. |
-| Generated question has invalid answer options or no correct answer | Do not display the invalid question; handle it as a generation failure. |
-| User attempts to submit without selecting an answer | Prevent submission and request an answer selection. |
-| User attempts to answer the same question again | Prevent another submission. |
-| User reaches a Table of Contents or Copyright page | Do not generate a question from that page. |
+### AC-1: Accumulate Eligible Reading Content
+
+Given the user is reading an eligible book page,
+When the user satisfies the minimum reading time and selects the Next Page button,
+Then the system adds the page's content and word count to the accumulated reading content.
+
+### AC-2: Generate Question When Word Count Threshold Is Reached
+
+Given the accumulated reading content contains fewer than 200 words,
+When the user advances from an eligible page and the accumulated word count reaches or exceeds 200 words,
+Then the system sends the accumulated reading content to the AI model to generate a comprehension question.
+
+### AC-3: Continue Accumulating Below Word Count Threshold
+
+Given the accumulated reading content contains fewer than 200 words,
+When the user advances from an eligible page,
+Then the system preserves the accumulated reading content and word count
+And does not generate a question.
+
+### AC-4: Reset Accumulated Content After Insufficient Reading Time
+
+Given the user has accumulated reading content from previous pages,
+When the user advances from the current page before satisfying the minimum reading time,
+Then the system resets the entire accumulated reading content and word count to zero.
+
+### AC-5: Generate a Valid Multiple-Choice Question
+
+Given the accumulated reading content has reached or exceeded 200 words,
+When the AI model successfully generates a comprehension question,
+Then the generated question contains exactly four answer options (A, B, C, D)
+And exactly one correct answer.
+
+### AC-6: Display Generated Question
+
+Given the AI model has successfully generated a valid question,
+When the system receives the generated question,
+Then the system displays it in a pop-up centered on the Reading Page.
+
+### AC-7: Submit Answer and Display Result
+
+Given a generated question is displayed,
+When the user selects one answer and submits it,
+Then the system evaluates the selected answer
+And displays the correct answer
+And indicates whether the user's answer was correct or incorrect
+And prevents the user from answering the same question again.
+
+### AC-8: Continue Reading After Answering
+
+Given the user has submitted an answer and viewed the result,
+When the user selects the Continue Reading button,
+Then the system closes the question pop-up
+And resets the accumulated reading content and word count to zero
+And allows the user to continue reading.
+
+### AC-9: Handle Question Generation Failure
+
+Given the accumulated reading content has reached or exceeded 200 words,
+When the AI model fails to generate a valid question,
+Then the system displays an appropriate error message
+And preserves the accumulated reading content and word count
+And allows question generation to be attempted again later.

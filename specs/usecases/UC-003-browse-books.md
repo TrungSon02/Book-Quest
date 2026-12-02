@@ -52,11 +52,57 @@ The user opens the Home Page or interacts with the book browsing features.
 - The user remains on the Home Page.
 - The current search query, selected filters, and sorting mode remain applied while browsing.
 
-## 7. Validation and Error Handling
+## 7. Acceptance Criteria
 
-| Condition | Expected System Response |
-|---|---|
-| No books match the search query | Display a message indicating that no matching books were found. |
-| No books match the selected filters | Display a message indicating that no books match the selected criteria. |
-| Book collection cannot be retrieved | Display an appropriate error message. |
-| AI recommendation model fails | Display an error or fallback to alphabetical sorting so the user can continue browsing. |
+### AC-1: Display Available Books
+
+Given the user opens the Home Page,
+When the system retrieves the book collection,
+Then the system displays the available books
+And enables AI Recommendations by default.
+
+### AC-2: Display AI-Powered Recommendations
+
+Given AI Recommendations are enabled,
+When the system retrieves the user's preferred genres, English level, and reading history,
+Then the AI recommendation model evaluates the available books using these factors
+And sorts the books according to their recommendation relevance.
+
+### AC-3: Disable AI Recommendations
+
+Given AI Recommendations are enabled,
+When the user disables the recommendation toggle,
+Then the system sorts the displayed books alphabetically by title.
+
+### AC-4: Enable AI Recommendations
+
+Given AI Recommendations are disabled,
+When the user enables the recommendation toggle,
+Then the system sorts the displayed books according to AI-recommended relevance.
+
+### AC-5: Search Books
+
+Given the user enters a search query,
+When the system processes the query,
+Then the system displays books whose titles or author names match the query
+And displays an appropriate message if no matching books are found.
+
+### AC-6: Filter Books
+
+Given the user selects a genre, an English level, or both,
+When the system applies the selected filters,
+Then the system displays only books matching the selected criteria
+And displays an appropriate message if no books match.
+
+### AC-7: Combine Search and Filters
+
+Given the user has entered a search query and selected one or more filters,
+When the system processes the search and filter criteria,
+Then the system displays only books matching the search query and all selected filters
+And displays an appropriate message if no books match.
+
+### AC-8: Open Selected Book
+
+Given the user is browsing the available books,
+When the user selects a book,
+Then the system opens the selected book directly on the Reading Page.

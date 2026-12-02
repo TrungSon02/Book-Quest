@@ -49,16 +49,57 @@ The user selects the Reading Statistics option from the Account Settings page.
 - The user's daily streak activity for the current week is displayed.
 - No reading data is modified.
 
-## 7. Validation and Error Handling
-
-| Condition | Expected System Response |
-|---|---|
-| Reading statistics cannot be retrieved | Display an appropriate error message. |
-| Daily activity data cannot be retrieved | Display an appropriate error message for the activity calendar. |
-| User has no reading history | Display zero values for applicable statistics and an empty activity calendar. |
-
-## 8. Business Rules
+## 7. Business Rules
 
 - The system calculates current and longest reading streaks according to **BR-004: Reading Streak Qualification**.
 - The Daily Reading Activity calendar uses the same qualification rules defined in BR-004.
 - Average Reading Time per Session is calculated by dividing total reading time by total reading sessions. If no sessions exist, the displayed value is zero.
+
+## 8. Acceptance Criteria
+
+### AC-1: Display All-Time Reading Statistics
+
+Given the user has accessed the Reading Statistics page,
+When the system successfully retrieves the user's reading data,
+Then the system displays all-time reading statistics, including:
+- Total Books Started.
+- Total Books Completed.
+- Total Pages Read.
+- Total Reading Time.
+- Total Reading Sessions.
+- Total Words Read.
+- Current Reading Streak.
+- Longest Reading Streak.
+- Longest Reading Session.
+- Average Reading Time per Session.
+
+### AC-2: Display Daily Reading Activity
+
+Given the user has accessed the Reading Statistics page,
+When the system retrieves the user's daily streak activity,
+Then the system displays a calendar showing whether the user fulfilled the streak claim condition on each day of the current week
+And determines fulfilled days according to BR-004: Reading Streak Qualification.
+
+### AC-3: Handle Users with No Reading Activity
+
+Given the user has no reading history or reading sessions,
+When the Reading Statistics page is displayed,
+Then the system displays zero for all applicable reading statistics
+And displays a weekly activity calendar with no fulfilled days.
+
+### AC-4: Calculate Average Reading Time per Session
+
+Given the user has completed one or more reading sessions,
+When the system calculates the average reading time per session,
+Then the system divides the total reading time by the total number of reading sessions
+And displays the calculated average.
+
+Given the user has no reading sessions,
+When the system calculates the average reading time per session,
+Then the system displays zero.
+
+### AC-5: Handle Reading Statistics Retrieval Failure
+
+Given the system cannot retrieve the user's reading statistics or daily activity data,
+When the user opens the Reading Statistics page,
+Then the system displays an appropriate error message for the data that could not be retrieved.

@@ -40,13 +40,36 @@ The user selects the Coin Transaction History option from the Account Settings p
 - The user's coin transaction history is displayed.
 - No coin balance or transaction data is modified.
 
-## 7. Validation and Error Handling
-
-| Condition | Expected System Response |
-|---|---|
-| Transaction history cannot be retrieved | Display an appropriate error message. |
-| User has no transaction history | Display a message indicating that no transactions are available. |
-
-## 8. Business Rules
+## 7. Business Rules
 
 - Coin transaction records follow **BR-003: Coin Reward Rules**.
+
+## 7. Acceptance Criteria
+
+### AC-1: Display Coin Transaction History
+- **Given** the user is logged in and accesses Coin Transaction History
+- **When** the system successfully retrieves the transaction records
+- **Then** it displays both earned and spent transactions.
+
+### AC-2: Display Transaction Details
+- **Given** the user's transaction history contains one or more records
+- **When** the system displays the records
+- **Then** each transaction shows:
+   - Description explaining the transaction.
+   - Coin amount, positive for earned coins and negative for spent coins.
+   - Date and time when the transaction occurred.
+
+### AC-3: Handle Empty Transaction History
+- **Given** the user has not earned or spent any coins
+- **When** the user opens Coin Transaction History
+- **Then** the system displays an appropriate message indicating that no transactions are available.
+
+### AC-4: Handle Transaction History Retrieval Failure
+- **Given** the user opens Coin Transaction History
+- **When** the system fails to retrieve the transaction records
+- **Then** it displays an appropriate error message.
+
+### AC-5: Preserve Transaction Data
+- **Given** the user is viewing their coin transaction history
+- **When** the system displays the transaction records
+- **Then** the system does not modify the user's coin balance or transaction data.

@@ -71,16 +71,79 @@ The user launches the Book Quest application, causing the authentication screen 
 - No new account is created during a failed registration.
 - The user remains on the Login or Sign-up page.
 
-## 7. Validation and Error Handling
+## 7. Acceptance Criteria
 
-| Condition | Expected System Response |
-|---|---|
-| Missing required registration field | Display an error identifying the missing field. |
-| Invalid email format | Display an email format error. |
-| Email already registered | Display an email-already-exists error. |
-| Username already taken | Display a username-already-taken error. |
-| Password shorter than 4 characters | Display a password-length error. |
-| Username/email not found during login | Display an error identifying the incorrect login identifier. |
-| Incorrect password | Display an incorrect-password error. |
+### AC-1: Successful Login
 
-All validation errors should be displayed using red error messages near the corresponding input fields where applicable.
+Given the user has an existing account,
+When the user enters a registered username or email and the correct password and submits the login form,
+Then the system authenticates the user
+And checks whether the user has completed initial preference configuration.
+
+### AC-2: Login Redirection
+
+Given the user has successfully authenticated,
+When the system checks their preference configuration status,
+Then the system redirects the user to the Preference Page if initial preferences have not been configured
+And redirects the user to the Home Page otherwise.
+
+### AC-3: Login with Unregistered Identifier
+
+Given the entered username or email does not match any registered account,
+When the user submits the login form,
+Then the system rejects the login attempt
+And displays an error message identifying the incorrect login identifier.
+
+### AC-4: Login with Incorrect Password
+
+Given the entered username or email belongs to an existing account,
+When the user submits the login form with an incorrect password,
+Then the system rejects the login attempt
+And displays an incorrect-password error message.
+
+### AC-5: Successful Registration
+
+Given the user has entered valid registration information,
+When the user submits the registration form,
+Then the system creates a new account and stores the account information in the database
+And stores the password as a hash rather than plaintext
+And redirects the user to the Preference Page.
+
+### AC-6: Registration with Missing Required Fields
+
+Given one or more required registration fields are empty,
+When the user submits the registration form,
+Then the system rejects the registration
+And displays an error message identifying each missing field
+And does not create a new account.
+
+### AC-7: Registration with Invalid or Duplicate Email
+
+Given the entered email has an invalid format or is already registered,
+When the user submits the registration form,
+Then the system rejects the registration
+And displays the corresponding email validation error
+And does not create a new account.
+
+### AC-8: Registration with Duplicate Username
+
+Given the entered username is already taken,
+When the user submits the registration form,
+Then the system rejects the registration
+And displays a username-already-taken error message
+And does not create a new account.
+
+### AC-9: Registration with Invalid Password Length
+
+Given the entered password contains fewer than 4 characters,
+When the user submits the registration form,
+Then the system rejects the registration
+And displays a password-length error message
+And does not create a new account.
+
+### AC-10: Switch Between Login and Sign-up Pages
+
+Given the user is on either the Login or Sign-up page,
+When the user selects the option to switch authentication pages,
+Then the system displays the corresponding page
+And allows the user to switch back without restarting the application.

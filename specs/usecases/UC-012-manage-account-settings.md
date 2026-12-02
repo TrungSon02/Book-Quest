@@ -131,20 +131,7 @@ The user selects the Account icon from the bottom navigation bar.
 
 - The user is redirected to the corresponding page when selecting Reading Statistics, Shop, Coin Transaction History, or Reading Reminder Settings.
 
-## 7. Validation and Error Handling
-
-| Condition | Expected System Response |
-|---|---|
-| Incorrect current password | Reject the account information update and display an error message. |
-| Username is already taken | Reject the update and display an appropriate error message. |
-| Email is already registered | Reject the update and display an appropriate error message. |
-| Invalid email format | Reject the update and display an appropriate error message. |
-| Password contains fewer than 4 characters | Reject the update and display an appropriate error message. |
-| No preferred genre selected | Reject the preference update and display an appropriate error message. |
-| Account information update fails | Retain the previously saved account information. |
-| Reading preference update fails | Retain the previously saved reading preferences. |
-
-## 8. Business Rules
+## 7. Business Rules
 
 - Account information validation follows the constraints defined in **UC-001: Register/Login**.
 - Changing the username, email, or password requires the user's current password for confirmation.
@@ -161,3 +148,99 @@ The user selects the Account icon from the bottom navigation bar.
 - Coin Transaction History is accessed through **UC-013: View Coin Transaction History**.
 - Reading Reminder configuration follows **UC-011: Manage Reading Reminders**.
 - The Sign Out button must be displayed at the bottom of the Account Page.
+
+## 8. Acceptance Criteria
+
+### AC-1: Display Account Page
+- **Given** the user is logged in
+- **When** the user selects the Account icon from the bottom navigation bar
+- **Then** the system displays the Account Page with the current coin balance, Basic Account Information, Reading Preferences, Reading Statistics, Shop, Coin Transaction History, Reading Reminder Settings, and Sign Out button.
+- **And** the Sign Out button is displayed at the bottom of the page.
+
+### AC-2: Display Basic Account Information
+- **Given** the user opens the Account Page
+- **When** the system loads the account information
+- **Then** it displays the user's current username and email address.
+
+### AC-3: Successfully Update Basic Account Information
+- **Given** the user modifies their username, email, or password and provides the correct current password
+- **When** the user selects Save Changes and all updated information is valid
+- **Then** the system saves the changes and displays a temporary success notification.
+- **And** the user remains logged in.
+
+### AC-4: Require Current Password for Account Changes
+- **Given** the user has modified their basic account information
+- **When** the user attempts to save the changes
+- **Then** the system requires the user's current password for confirmation.
+- **And** if the password is incorrect, the system rejects the update and displays an error message.
+
+### AC-5: Validate Updated Account Information
+- **Given** the user submits modified basic account information
+- **When** the updated information is invalid or conflicts with another account
+- **Then** the system rejects the update and displays an appropriate error message.
+- **And** the previously saved account information remains unchanged.
+- **This includes:**
+   - Username already used by another account.
+   - Email already registered or in an invalid format.
+   - New password containing fewer than 4 characters.
+
+### AC-6: Avoid Unnecessary Account Updates
+- **Given** the user has not modified any basic account information
+- **When** the user selects Save Changes
+- **Then** the system does not perform an unnecessary update.
+
+### AC-7: Display Existing Reading Preferences
+- **Given** the user opens the Account Page
+- **When** the system loads the reading preferences
+- **Then** it displays the user's saved preferred genres, English proficiency level, and 21-Day Habit Formation Mode status.
+
+### AC-8: Successfully Update Reading Preferences
+- **Given** the user modifies one or more reading preferences with valid values
+- **When** the user selects Save Changes
+- **Then** the system saves the updated preferences and displays a temporary success notification.
+
+### AC-9: Validate Updated Reading Preferences
+- **Given** the user submits modified reading preferences
+- **When** no preferred genre is selected or the English proficiency level is invalid
+- **Then** the system rejects the update, displays an appropriate error message, and retains the previously saved preferences.
+
+### AC-10: Avoid Unnecessary Preference Updates
+- **Given** the user has not modified any reading preferences
+- **When** the user selects Save Changes
+- **Then** the system does not perform an unnecessary update.
+
+### AC-11: Handle 21-Day Mode Changes
+- **Given** the user changes the 21-Day Habit Formation Mode setting
+- **When** the updated preferences are successfully saved
+- **Then** disabling the mode discards the current program progress.
+- **And** enabling the mode starts a new program from Day 1 of the Initial Stage, according to UC-008.
+
+### AC-12: Handle Update Failures
+- **Given** the user submits valid changes to account information or reading preferences
+- **When** the system fails to save the changes
+- **Then** it displays an appropriate error message and retains the previously saved information.
+
+### AC-13: Access Reading Statistics
+- **Given** the user is on the Account Page
+- **When** the user selects Reading Statistics
+- **Then** the system opens the Reading Statistics page according to UC-006.
+
+### AC-14: Access the Shop
+- **Given** the user is on the Account Page
+- **When** the user selects Shop
+- **Then** the system opens the Shop displaying the App Skins and Streak Savers categories.
+
+### AC-15: Access Coin Transaction History
+- **Given** the user is on the Account Page
+- **When** the user selects Coin Transaction History
+- **Then** the system opens the transaction history page according to UC-013.
+
+### AC-16: Access Reading Reminder Settings
+- **Given** the user is on the Account Page
+- **When** the user selects Reading Reminder Settings
+- **Then** the system opens the reminder settings according to UC-011.
+
+### AC-17: Successfully Sign Out
+- **Given** the user is logged in and on the Account Page
+- **When** the user selects Sign Out
+- **Then** the system terminates the user's session and redirects to the Login Page.

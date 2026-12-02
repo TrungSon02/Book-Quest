@@ -62,18 +62,7 @@ The user opens the application while the 21-Day Habit Formation Mode is enabled 
 - The 21-Day Habit Formation Mode is marked as completed.
 - The user transitions to Normal Mode.
 
-## 7. Validation and Error Handling
-
-| Condition | Expected System Response |
-|---|---|
-| User does not fulfill the daily requirement | Record the day as missed and retain the current day for the next attempt. |
-| User misses two consecutive days | Reset the current stage to Day 1. |
-| User misses five consecutive days | Reset the entire program to Day 1 of Stage 1. |
-| User completes Day 7 of a stage | Advance to Day 1 of the next stage. |
-| User completes the final stage | Mark the program as completed and transition to Normal Mode. |
-| Daily activity cannot be recorded | Display an appropriate error message and allow the system to retry recording the activity. |
-
-## 8. Business Rules
+## 7. Business Rules
 
 - The program consists of three consecutive stages, each containing seven successful days.
 - The daily requirements are:
@@ -87,3 +76,70 @@ The user opens the application while the 21-Day Habit Formation Mode is enabled 
 - The program uses calendar days to determine daily progress.
 - Reading streak qualification follows **BR-002: Reading Streak Qualification**.
 - Enabling or disabling the mode, including confirmation and restart interactions, is handled by **UC-012: Manage Account Settings**.
+
+## 8. Acceptance Criteria
+
+### AC-1: Display Current Program Progress
+
+Given the user has enabled the 21-Day Habit Formation Mode,
+When the user opens the application,
+Then the system retrieves and displays the user's current stage and progress
+And displays the current day within that stage using a Day 1–7 progression.
+
+### AC-2: Fulfill Initial Stage Requirement
+
+Given the user is in the Initial Stage,
+When the user opens the application,
+Then the system marks the current day as completed
+And advances the user's progress according to the program rules.
+
+### AC-3: Fulfill Reading Stage Requirement
+
+Given the user is in the Reading Stage,
+When the user reads at least 200 words,
+Then the system marks the current day as completed
+And advances the user's progress according to the program rules.
+
+### AC-4: Fulfill Normal Stage Requirement
+
+Given the user is in the Normal Stage,
+When the user answers at least one comprehension question correctly,
+Then the system marks the current day as completed
+And advances the user's progress according to the program rules.
+
+### AC-5: Advance Between Stages
+
+Given the user has completed Day 7 of the current stage,
+When the system updates the user's program progress,
+Then the system advances the user to Day 1 of the next stage.
+
+### AC-6: Handle Missed Days
+
+Given the user does not fulfill the daily requirement,
+When the calendar day ends,
+Then the system records the day as missed
+And retains the user's current day for the next attempt.
+
+Given the user misses two consecutive days,
+When the system updates the program progress,
+Then the system resets the user's progress within the current stage to Day 1.
+
+### AC-7: Reset Entire Program After Five Consecutive Missed Days
+
+Given the user misses five consecutive calendar days,
+When the system updates the program progress,
+Then the system resets the entire program to Day 1 of the Initial Stage
+And applies this reset instead of the two-day stage reset.
+
+### AC-8: Complete the 21-Day Program
+
+Given the user has completed Day 7 of the Normal Stage,
+When the system updates the program progress,
+Then the system marks the 21-Day Habit Formation Mode as completed
+And automatically transitions the user to Normal Mode.
+
+### AC-9: Restart the Program
+
+Given the user has previously disabled or completed the 21-Day Habit Formation Mode,
+When the user enables the mode again through Account Settings,
+Then the system starts a new program from Day 1 of the Initial Stage.

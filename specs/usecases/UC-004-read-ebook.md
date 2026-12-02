@@ -51,12 +51,55 @@ The user selects a book from the Home Page, causing the system to open the Readi
 - The user leaves the Reading Page.
 - The system displays the Home Page.
 
-## 7. Validation and Error Handling
+## 7. Acceptance Criteria
 
-| Condition | Expected System Response |
-|---|---|
-| User attempts to decrease text size below the minimum | Prevent further reduction. |
-| User attempts to increase text size above the maximum | Prevent further enlargement. |
-| User reaches the first page of the first chapter | Prevent navigation to a previous page. |
-| User reaches the last page of the final chapter | Prevent navigation to a next page. |
-| Book content cannot be loaded | Display an appropriate error message.
+### AC-1: Load Book Content
+
+Given the user has selected a book from the Home Page,
+When the Reading Page opens,
+Then the system displays a loading screen while retrieving the book content
+And displays the first page of the book once the content is successfully loaded.
+
+### AC-2: Select Chapter
+
+Given the book content has been loaded,
+When the user selects an available chapter,
+Then the system opens the first page of the selected chapter.
+
+### AC-3: Navigate to Next Page
+
+Given the user is reading a book,
+When the user selects the Next Page button,
+Then the system displays the next page of the current chapter
+Or opens the first page of the next chapter if the current page is the last page of the chapter.
+
+### AC-4: Navigate to Previous Page
+
+Given the user is reading a book,
+When the user selects the Previous Page button,
+Then the system displays the previous page of the current chapter
+Or opens the last page of the previous chapter if the current page is the first page of the chapter.
+
+### AC-5: Navigate Beyond Book Boundaries
+
+Given the user is on the first page of the first chapter or the last page of the final chapter,
+When the user attempts to navigate beyond the book's boundaries,
+Then the system prevents further navigation in that direction.
+
+### AC-6: Increase Text Size
+
+Given the displayed text size is below the maximum allowed size,
+When the user selects the Increase Text Size button,
+Then the system increases the displayed text size.
+
+### AC-7: Decrease Text Size
+
+Given the displayed text size is above the minimum allowed size,
+When the user selects the Decrease Text Size button,
+Then the system decreases the displayed text size.
+
+### AC-8: Return to Home Page
+
+Given the user is on the Reading Page,
+When the user selects the Back button,
+Then the system returns the user to the Home Page.

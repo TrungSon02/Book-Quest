@@ -54,11 +54,48 @@
 - Invalid preferences are not saved.
 - The user remains on the Preference Page.
 
-## 7. Validation and Error Handling
+## 7. Acceptance Criteria
 
-| Condition | Expected System Response |
-|---|---|
-| No genre selected | Display an error requesting at least one preferred genre. |
-| No English level selected | Display an error requesting an English level. |
-| Invalid or missing preference values | Display an appropriate validation error. |
-| Database saving fails | Display an error indicating that preferences could not be saved and allow the user to retry.
+### AC-1: Display Available Reading Preferences
+
+Given the user accesses the Preference Page,
+When the system displays the preference options,
+Then the system retrieves and displays the available genres from the database
+And provides English proficiency levels A1, A2, B1, B2, C1, and C2
+And provides a toggle for 21-Day Habit Formation Mode.
+
+### AC-2: Default 21-Day Mode for New Users
+
+Given a new user accesses the Preference Page for the first time,
+When the system initializes their reading preferences,
+Then the 21-Day Habit Formation Mode toggle is enabled by default. 
+
+### AC-3: Successful Initial Preference Configuration
+
+Given the user has selected at least one genre, one English proficiency level, and a valid 21-Day Habit Formation Mode setting,
+When the user submits their preferences,
+Then the system saves all selected preferences to the database
+And redirects the user to the Home Page.
+
+### AC-4: Update Existing Reading Preferences
+
+Given the user has previously saved reading preferences,
+When the user accesses the Preference Page through Account Settings,
+Then the system displays their previously saved preferences
+And allows the user to modify and save any preference.
+
+### AC-5: Invalid Reading Preferences
+
+Given the user submits preferences with no genre selected, no English proficiency level selected, or an invalid preference value,
+When the system validates the submitted preferences,
+Then the system rejects the submission
+And displays an appropriate validation error
+And does not save the invalid preferences.
+
+### AC-6: Preference Saving Failure
+
+Given the user has submitted valid reading preferences,
+When the system fails to save them to the database,
+Then the system displays an error message indicating that the preferences could not be saved
+And retains the previously saved preferences, if any
+And allows the user to retry.

@@ -129,19 +129,7 @@ The user selects a locked book from the Home Page or accesses the redemption sec
 - The user's Streak Saver quantity remains unchanged if the purchase was not successful.
 - No unsuccessful purchase transaction is recorded.
 
-## 7. Validation and Error Handling
-
-| Condition | Expected System Response |
-|---|---|
-| User has insufficient coins | Disable the Confirm button and display an insufficient balance message. |
-| User attempts to purchase an already unlocked book or skin | Prevent duplicate purchases. |
-| Book or skin purchase fails | Display an error message, preserve the coin balance and item ownership, and allow retrying. |
-| Streak Saver purchase fails | Display an error message, preserve the coin balance and Streak Saver quantity, and allow retrying. |
-| Coin deduction fails | Do not unlock the selected item or increase the Streak Saver quantity. |
-| Item unlocking fails | Ensure the purchase is not partially completed or charged. |
-| Active skin cannot be saved | Display an appropriate error message and retain the previously active skin. |
-
-## 8. Business Rules
+## 7. Business Rules
 
 - Coin prices, balance restrictions, and transaction recording follow **BR-003: Coin Reward Rules**.
 - Purchased books and app skins remain permanently unlocked for the user.
@@ -150,3 +138,94 @@ The user selects a locked book from the Home Page or accesses the redemption sec
 - Applying a skin requires explicit confirmation through the Apply button.
 - The currently applied skin is saved in the database and restored when the user reopens the application.
 - Streak Saver purchasing and usage follow **BR-002: Reading Streak Qualification** and **BR-003: Coin Reward Rules**.
+
+## 8. Acceptance Criteria
+
+### AC-1: Display Book Purchase Confirmation
+- **Given** the user selects a locked book
+- **When** the system displays the purchase confirmation pop-up
+- **Then** it shows the book title, coin price, current coin balance, and Confirm and Cancel buttons.
+
+### AC-2: Successfully Purchase a Book
+- **Given** the user has sufficient coins and confirms the purchase of a locked book
+- **When** the system successfully processes the purchase
+- **Then** the required coins are deducted, the book is permanently unlocked, and a transaction record is created.
+- **And** the book becomes immediately available for reading.
+
+### AC-3: Display Available App Skins
+- **Given** the user accesses the App Skins section
+- **When** the system loads the available skins
+- **Then** it displays each skin's preview, name, price, ownership status, and the currently applied skin.
+
+### AC-4: Purchase an App Skin
+- **Given** the user selects a locked skin and has sufficient coins
+- **When** the user confirms the purchase
+- **Then** the required coins are deducted, the skin is permanently unlocked, and a transaction record is created.
+- **And** the newly purchased skin is not automatically applied.
+
+### AC-5: Preview and Select an Unlocked Skin
+- **Given** the user selects an unlocked skin
+- **When** the selection is made
+- **Then** the system temporarily selects and previews that skin without changing the currently applied skin.
+- **And** selecting another unlocked skin replaces the previous temporary selection.
+
+### AC-6: Apply a Selected Skin
+- **Given** the user has selected an unlocked skin that is not currently applied
+- **When** the user selects Apply
+- **Then** the system applies the selected skin and saves it as the user's active skin.
+
+### AC-7: Preserve the Active Skin When Leaving Without Applying
+- **Given** the user has temporarily selected another skin
+- **When** the user leaves the App Skins page without selecting Apply
+- **Then** the previously applied skin remains active.
+
+### AC-8: Handle the Currently Applied Skin
+- **Given** the user selects the skin that is already applied
+- **When** the system displays the selection
+- **Then** the Apply button remains disabled.
+
+### AC-9: Display and Purchase Streak Savers
+- **Given** the user accesses the Streak Savers section
+- **When** the system loads the section
+- **Then** it displays the available Streak Saver quantity and coin price.
+- **And** when the user confirms a purchase with sufficient coins, the system deducts the required coins, increases the quantity by one, and records the transaction.
+
+### AC-10: Automatically Use Streak Savers
+- **Given** the user is in Normal Mode and has missed one or more qualifying days
+- **And** the user has sufficient Streak Savers
+- **When** the system checks missed days after the user opens the application
+- **Then** it consumes one Streak Saver for each protected missed day.
+- **And** the user's streak is preserved according to BR-002.
+
+### AC-11: Display Streak Saver Usage Notification
+- **Given** one or more Streak Savers have been consumed
+- **When** the system completes the automatic usage process
+- **Then** it displays a temporary notification showing the number of Streak Savers used and confirming that the user's streak is protected.
+
+### AC-12: Cancel a Purchase
+- **Given** a purchase confirmation pop-up is displayed
+- **When** the user selects Cancel
+- **Then** the pop-up closes without deducting coins, unlocking the item, or changing the Streak Saver quantity.
+
+### AC-13: Prevent Purchases with Insufficient Coins
+- **Given** the user's coin balance is lower than the item's price
+- **When** the purchase confirmation pop-up is displayed
+- **Then** the Confirm button is disabled and an insufficient balance message is displayed.
+- **And** the user cannot complete the purchase.
+
+### AC-14: Prevent Duplicate Purchases
+- **Given** the user already owns a particular book or skin
+- **When** the user attempts to purchase the same item again
+- **Then** the system prevents the duplicate purchase and does not deduct coins.
+
+### AC-15: Handle Purchase Failure
+- **Given** the user confirms a purchase
+- **When** the purchase fails due to a transaction or database error
+- **Then** the system displays an appropriate error message.
+- **And** the coin balance and item ownership or Streak Saver quantity remain unchanged.
+- **And** the user can retry the purchase.
+
+### AC-16: Handle Active Skin Saving Failure
+- **Given** the user applies another skin
+- **When** the system fails to save the active skin
+- **Then** the system displays an appropriate error message and retains the previously active skin.

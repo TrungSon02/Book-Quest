@@ -57,12 +57,66 @@ The user opens the Home Page, selects a book from the Continue Your Quest sectio
 - The selected book opens at its previously saved chapter and page.
 - The previously saved text size is restored.
 
-## 7. Validation and Error Handling
+## 7. Acceptance Criteria
 
-| Condition | Expected System Response |
-|---|---|
-| No saved reading progress exists | Do not display the Continue Your Quest section. |
-| Saved reading progress cannot be retrieved | Display an appropriate error message. |
-| Saving reading progress fails | Display an appropriate error message and attempt to save again when possible. |
-| Removing saved progress fails | Display an error message and keep the existing progress entry. |
-| Saved chapter or page is no longer available | Display an appropriate error message and provide a safe way to return to the Home Page. |
+### AC-1: Display Continue Your Quest
+
+Given the user has saved reading progress for at least one book,
+When the user opens the Home Page,
+Then the system displays the Continue Your Quest section above the main book collection
+And displays books with saved reading progress.
+
+### AC-2: Order Books by Recent Reading Activity
+
+Given the user has saved reading progress for multiple books,
+When the Continue Your Quest section is displayed,
+Then the system orders the books by most recent reading activity
+And displays the most recently read book first.
+
+### AC-3: Hide Continue Your Quest When No Progress Exists
+
+Given the user has no saved reading progress for any book,
+When the user opens the Home Page,
+Then the system does not display the Continue Your Quest section.
+
+### AC-4: Resume Saved Reading Position
+
+Given the user selects a book from the Continue Your Quest section,
+When the Reading Page opens,
+Then the system restores the saved chapter and page
+And restores the previously saved text size.
+
+### AC-5: Automatically Save Reading Progress
+
+Given the user is reading a book with an active reading position,
+When the user changes their chapter, page, or text size,
+Then the system saves the updated reading progress to the database.
+
+### AC-6: Save Reading Progress When Leaving the Reading Page
+
+Given the user is reading a book,
+When the user selects the Back button to return to the Home Page,
+Then the system saves the latest chapter, page, and text size
+And updates the book's most recent reading activity.
+
+### AC-7: Add Newly Read Books to Continue Your Quest
+
+Given the user opens a book that has no previously saved reading progress,
+When the system saves reading progress for that book,
+Then the book is added to the Continue Your Quest section
+And appears according to its most recent reading activity.
+
+### AC-8: Clear Saved Reading Progress
+
+Given a book appears in the Continue Your Quest section,
+When the user selects the option to clear its saved reading progress,
+Then the system deletes the saved chapter, page, and text size for that book
+And removes the book from the Continue Your Quest section
+And keeps the book available in the main book collection.
+
+### AC-9: Reopen a Book After Clearing Progress
+
+Given the user has cleared a book's saved reading progress,
+When the user opens that book again from the main book collection,
+Then the system starts the book from Chapter 1, Page 1
+And uses the default text size.
