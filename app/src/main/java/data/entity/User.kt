@@ -3,9 +3,16 @@ package data.entity
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "users")
+@Entity(
+    tableName = "users",
+    indices = [
+        Index(value = ["email"], unique = true),
+        Index(value = ["username"], unique = true)
+    ]
+)
 data class UserEntity(
     @PrimaryKey(autoGenerate = true) @ColumnInfo(name = "user_id") val id: Long? = null,
     val username: String,
@@ -38,7 +45,8 @@ data class UserEntity(
             childColumns = ["genre_id"],
             onDelete = ForeignKey.CASCADE
         )
-    ]
+    ],
+    indices = [Index(value = ["genre_id"])]
 )
 data class UserGenreCrossRef(
     @ColumnInfo(name = "user_id") val userId: Long,
@@ -61,7 +69,8 @@ data class UserGenreCrossRef(
             childColumns = ["book_id"],
             onDelete = ForeignKey.CASCADE
         )
-    ]
+    ],
+    indices = [Index(value = ["book_id"])]
 )
 data class UserBookCrossRef(
     @ColumnInfo(name = "user_id") val userId: Long,

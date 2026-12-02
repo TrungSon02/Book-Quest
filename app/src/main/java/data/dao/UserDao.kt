@@ -25,8 +25,20 @@ interface UserDao {
     @Query("SELECT * FROM users WHERE user_id = :userId LIMIT 1")
     fun observeUserById(userId: Long): Flow<UserEntity?>
 
-    @Query("SELECT * FROM users WHERE email = :email LIMIT 1")
+    @Query("SELECT * FROM users WHERE LOWER(email) = LOWER(:email) LIMIT 1")
     suspend fun getUserByEmail(email: String): UserEntity?
+
+    @Query("SELECT * FROM users WHERE LOWER(username) = LOWER(:username) LIMIT 1")
+    suspend fun getUserByUsername(username: String): UserEntity?
+
+    @Query("SELECT * FROM users WHERE LOWER(username) = LOWER(:identifier) OR LOWER(email) = LOWER(:identifier) LIMIT 1")
+    suspend fun getUserByUsernameOrEmail(identifier: String): UserEntity?
+
+    @Query("SELECT EXISTS(SELECT 1 FROM users WHERE LOWER(email) = LOWER(:email))")
+    suspend fun isEmailTaken(email: String): Boolean
+
+    @Query("SELECT EXISTS(SELECT 1 FROM users WHERE LOWER(username) = LOWER(:username))")
+    suspend fun isUsernameTaken(username: String): Boolean
 
     @Query("UPDATE users SET coin_balance = coin_balance + :delta WHERE user_id = :userId")
     suspend fun updateCoinBalance(userId: Long, delta: Int)
@@ -46,6 +58,9 @@ interface UserDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertUserGenres(refs: List<UserGenreCrossRef>)
+
+    @Query("DELETE FROM user_genres WHERE user_id = :userId")
+    suspend fun clearUserGenres(userId: Long)
 
     @Query("DELETE FROM user_genres WHERE user_id = :userId AND genre_id = :genreId")
     suspend fun deleteUserGenre(userId: Long, genreId: Long)
