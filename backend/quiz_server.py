@@ -4,7 +4,9 @@ import getpass
 import json
 import os
 import subprocess
+import time
 import uuid
+from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -20,15 +22,20 @@ GENERATE = (ROOT / "prompts/generate_en.txt").read_text(encoding="utf-8-sig")
 AVAILABLE = BoundedSemaphore(1)
 
 
-def generate(passage, fosta_key=None, fosta_options=FostaOptions()):
+def generate(passage, fosta_key=None, fosta_options=FostaOptions(service_tier="fast")):
     paragraphs, numbered = prepare_passage(passage, max_units=len(passage.split()))
     with TemporaryDirectory() as directory:
         folder = Path(directory)
 
         def call(prompt, stage):
             if fosta_key:
-                content, tier = complete(prompt, fosta_key, fosta_options)
-                print(f"FOSTA {stage}: tier reported: {tier}", flush=True)
+                started = time.monotonic()
+                tier = "unreported"
+                try:
+                    content, tier = complete(prompt, fosta_key, fosta_options)
+                finally:
+                    print(f"FOSTA {stage}: requested={fosta_options.service_tier} reported={tier}"
+                          f" seconds={time.monotonic() - started:.2f}", flush=True)
                 return parse_result(content)
             result, _ = call_xingchi_cli(XINGCHI_CLI_MODEL, prompt, folder, stage, 120)
             return result
@@ -48,7 +55,9 @@ def generate(passage, fosta_key=None, fosta_options=FostaOptions()):
 
 class Handler(BaseHTTPRequestHandler):
     fosta_key = None
-    fosta_options = FostaOptions()
+    fosta_options = FostaOptions(service_tier="fast")
+    max_quizzes_per_hour = 30
+    generation_starts = deque()
 
     def reply(self, status, body):
         data = json.dumps(body, ensure_ascii=False).encode("utf-8")
@@ -85,7 +94,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(503, {"error": "XINGCHI_API_KEY missing on server"})
         if not AVAILABLE.acquire(blocking=False):
             return self.reply(503, {"error": "Another quiz is being generated"})
+        started = time.monotonic()
         try:
+            # AVAILABLE serializes both admission and generation across request threads.
+            while self.generation_starts and self.generation_starts[0] <= started - 3600:
+                self.generation_starts.popleft()
+            if len(self.generation_starts) >= self.max_quizzes_per_hour:
+                return self.reply(429, {"error": "Hourly quiz limit reached"})
+            self.generation_starts.append(started)
             result = generate(passage, self.fosta_key, self.fosta_options)
         except (subprocess.TimeoutExpired, TimeoutError):
             return self.reply(504, {"error": "Model timed out"})
@@ -96,6 +112,7 @@ class Handler(BaseHTTPRequestHandler):
             print(f"Generation failed: {type(exc).__name__}", flush=True)
             return self.reply(502, {"error": "Could not generate a valid question"})
         finally:
+            print(f"Quiz total seconds={time.monotonic() - started:.2f}", flush=True)
             AVAILABLE.release()
         self.reply(200, result)
 
@@ -104,9 +121,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run the Book Quest quiz API.")
     parser.add_argument("--provider", choices=("xingchi-cli", "fosta"), default="fosta")
     add_fosta_options(parser)
+    parser.set_defaults(service_tier="fast")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--max-quizzes-per-hour", type=int, default=Handler.max_quizzes_per_hour)
     args = parser.parse_args()
+    if args.max_quizzes_per_hour < 1:
+        parser.error("--max-quizzes-per-hour must be positive")
+    Handler.max_quizzes_per_hour = args.max_quizzes_per_hour
     if args.provider == "fosta":
         Handler.fosta_options = FostaOptions(args.model, args.thinking, args.service_tier)
         Handler.fosta_key = (

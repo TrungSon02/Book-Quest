@@ -22,12 +22,13 @@ class QuizReaderTest {
     @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
 
     @Test fun retryAndNextUseExactlyTheEligiblePages() {
-        val first = List(120) { "a" }.joinToString(" ")
-        val second = List(95) { "b" }.joinToString(" ")
+        val first = List(157) { "a" }.joinToString(" ")
+        val second = List(159) { "b" }.joinToString(" ")
         val book = ReadingBook("Quiz test", "Long", chapters = listOf(
             ReadingChapter("Preface", listOf("Preface ".repeat(250)), quizEligible = false),
             ReadingChapter("First", listOf(first)), ReadingChapter("Second", listOf(second)),
-            ReadingChapter("Third", listOf("The end."))))
+            ReadingChapter("Third", listOf("Keep reading.")),
+            ReadingChapter("Fourth", listOf("The end."))))
         val bridge = androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("quizBridge") == "true"
         val calls = CopyOnWriteArrayList<String>()
         val answers = CopyOnWriteArrayList<String>()
@@ -46,19 +47,22 @@ class QuizReaderTest {
         // Pick the first narrative section even on screens where the preface spans pages.
         ui.onNodeWithText("Preface", substring = false).performClick()
         ui.onNodeWithText("First", substring = false).performClick()
-        ui.mainClock.advanceTimeBy(12500)
-        SystemClock.sleep(12500)
+        readCurrentPage(157)
         assertTrue(calls.isEmpty())
         next.performClick()
-        ui.mainClock.advanceTimeBy(10000)
-        ui.waitUntil(18000) { calls.isNotEmpty() }
+        ui.waitUntil(4000) { calls.isNotEmpty() }
         assertEquals(first + "\n\n" + second, calls.single())
         ui.onNodeWithText("Quiz unavailable · Retry").performClick()
         ui.waitUntil(5000) { calls.size == 2 }
         assertEquals(calls[0], calls[1])
+        ui.onNodeWithText("Preparing question…").assertExists()
+        ui.onNodeWithText("159 words on page").assertExists()
+        next.performClick()
+        ui.onNodeWithText("2 words on page").assertExists()
+        ui.onNodeWithText("Keep reading.").assertExists()
         val q = ReadingQuestion("Which letter came second?", listOf("a","b","c","d"), 1, "It was b.")
         ready.complete(GeneratedQuiz("quiz1", q))
-        ui.waitUntil(12000) { ui.onAllNodesWithText("Preparing question…").fetchSemanticsNodes().isEmpty() }
+        ui.waitUntil(12000) { ui.onAllNodesWithText("Question ready · Next").fetchSemanticsNodes().isNotEmpty() }
         ui.waitForIdle()
         ui.onNodeWithText(q.question).assertDoesNotExist()
         next.performClick()
@@ -72,7 +76,7 @@ class QuizReaderTest {
         assertTrue(answers.single().endsWith(":true"))
     }
 
-    @Test fun tocPagesNeverEnterTheHttpPassageAndRetryKeepsExactly200StoryWords() {
+    @Test fun tocPagesNeverEnterTheHttpPassageAndRetryKeepsExactly316StoryWords() {
         val bridge = androidx.test.platform.app.InstrumentationRegistry.getArguments()
             .getString("quizBridge") == "true"
         assumeTrue("Needs the local HTTP capture server", bridge)
@@ -82,8 +86,9 @@ class QuizReaderTest {
             ReadingChapter("TOC page one", listOf(List(49) { "TOC-ONLY" }.joinToString(" ")), quizEligible = false),
             ReadingChapter("TOC page two", listOf(List(76) { "TOC-ONLY" }.joinToString(" ")), quizEligible = false),
             ReadingChapter("TOC page three", listOf(List(18) { "TOC-ONLY" }.joinToString(" ")), quizEligible = false),
-            ReadingChapter("Story one", listOf(List(113) { "b" }.joinToString(" "))),
-            ReadingChapter("Story two", listOf(List(87) { "b" }.joinToString(" "))),
+            ReadingChapter("Story one", listOf(List(157) { "b" }.joinToString(" "))),
+            ReadingChapter("Story two", listOf(List(159) { "b" }.joinToString(" "))),
+            ReadingChapter("Story three", listOf("Another page.")),
             ReadingChapter("End", listOf("The end."))))
         val callbacks = CopyOnWriteArrayList<String>()
         ui.setContent {
@@ -110,19 +115,18 @@ class QuizReaderTest {
         ui.onNodeWithText("b b", substring = true).assertExists()
         assertTrue("TOC pages must never send a request", TestQuizCapture.requests().isEmpty())
 
-        readCurrentPage(113)
+        readCurrentPage(157)
         next.performClick()
         ui.waitUntil(5000) { ui.onAllNodesWithText("b b", substring = true).fetchSemanticsNodes().isNotEmpty() }
-        assertTrue("113 story words are below the threshold", TestQuizCapture.requests().isEmpty())
-
-        readCurrentPage(87)
         ui.waitUntil(12_000) { TestQuizCapture.requests().size == 1 }
         val firstRequest = TestQuizCapture.requests().single()
-        assertEquals(200, firstRequest.getInt("words"))
+        assertEquals(316, firstRequest.getInt("words"))
         assertFalse(firstRequest.getString("passage").contains("TOC-ONLY"))
-        assertEquals(List(113) { "b" }.joinToString(" ") + "\n\n" +
-            List(87) { "b" }.joinToString(" "), firstRequest.getString("passage"))
+        assertEquals(List(157) { "b" }.joinToString(" ") + "\n\n" +
+            List(159) { "b" }.joinToString(" "), firstRequest.getString("passage"))
         ui.onNodeWithText("Quiz unavailable · Retry").assertExists()
+        next.performClick()
+        ui.onNodeWithText("Another page.").assertExists()
 
         ui.onNodeWithText("Quiz unavailable · Retry").performClick()
         ui.waitUntil(5000) { TestQuizCapture.requests().size == 2 }
@@ -135,13 +139,41 @@ class QuizReaderTest {
         next.performClick()
         ui.onNodeWithText("Which letter came second?").assertExists()
         ui.onNodeWithText("Check").assertIsNotEnabled()
-        ui.onNodeWithText("B. b").performClick()
+        ui.onNodeWithText("A. a").performClick()
         ui.onNodeWithText("Check").performClick()
-        ui.onNodeWithText("Correct!").assertExists()
+        ui.onNodeWithText("Incorrect. Correct answer: b").assertExists()
         ui.onNodeWithText("Continue Reading").performClick()
         ui.onNodeWithText("The end.").assertExists()
         assertEquals(1, callbacks.size)
-        assertTrue(callbacks.single().endsWith(":true"))
+        assertTrue(callbacks.single().endsWith(":false"))
+    }
+
+    @Test fun reselectingSameChapterRequiresFreshReadingTime() {
+        val calls = CopyOnWriteArrayList<String>()
+        val page = List(200) { "a" }.joinToString(" ")
+        val book = ReadingBook("Reader", "Long", chapters = listOf(
+            ReadingChapter("First", listOf("Start here.")),
+            ReadingChapter("Second", listOf(page)),
+            ReadingChapter("Third", listOf("Keep reading.")),
+            ReadingChapter("End", listOf("The end."))
+        ))
+        ui.setContent {
+            val scope = rememberCoroutineScope()
+            val session = remember { ReadingQuizSession(scope) { passage ->
+                calls += passage
+                error("Unexpected generation")
+            } }
+            BookQuestTheme { ReaderContent(book, {}, Modifier, session) { _, _ -> } }
+        }
+        readCurrentPage(2)
+        ui.onNodeWithText("First").performClick()
+        ui.onNode(hasText("First") and hasAnyAncestor(isPopup())).performClick()
+        val next = ui.onNodeWithContentDescription("Next page")
+        next.performClick()
+        ui.onNodeWithText("200 words on page").assertExists()
+        next.performClick()
+        ui.onNodeWithText("Keep reading.").assertExists()
+        ui.runOnIdle { assertTrue(calls.isEmpty()) }
     }
 
     private fun readCurrentPage(words: Int) {

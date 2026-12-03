@@ -27,35 +27,31 @@ internal class ReadingQuizSession(
         private set
     private var submitted = false
     private var job: Job? = null
-    private val buffer = mutableListOf<String>()
-    private var words = 0
-    private var lastChapter = -1
-    private var endRead = 0
+    private data class Page(val chapter: Int, val start: Int, val end: Int, val text: String)
+    private var first: Page? = null
+    private var consumedChapter = -1
+    private var consumedEnd = 0
 
-    fun qualify(chapter: Int, source: String, start: Int, end: Int) {
-        val from = if (lastChapter == chapter) maxOf(start, endRead) else start
-        if (from >= end) return
-        val extra = source.substring(from, end).trim()
-        lastChapter = chapter
-        endRead = end
-        if (extra.isBlank()) return
-        buffer += extra
-        words += extra.split(Regex("\\s+")).size
-        startIfReady()
+    fun beginPair(chapter: Int, start: Int, end: Int, text: String) {
+        first = if (pending == null && (chapter != consumedChapter || start >= consumedEnd))
+            Page(chapter, start, end, text) else null
     }
 
-    fun alreadyRead(chapter: Int, end: Int) = chapter == lastChapter && end <= endRead
-
-    fun discardUnreadChain() {
-        buffer.clear()
-        words = 0
-    }
-
-    private fun startIfReady() {
-        if (pending != null || words < 200) return
-        val passage = buffer.joinToString("\n\n")
-        discardUnreadChain()
-        send(passage)
+    fun enterPage(chapter: Int, source: String, start: Int, end: Int, eligible: Boolean): Boolean {
+        val previous = first ?: return false
+        first = null
+        if (!eligible || pending != null || end <= start) return false
+        val adjacent = when (chapter) {
+            previous.chapter -> start >= previous.end && source.substring(previous.end, start).isBlank()
+            previous.chapter + 1 -> source.take(start).isBlank()
+            else -> false
+        }
+        if (!adjacent) return false
+        consumedChapter = chapter
+        consumedEnd = end
+        val passage = previous.text.trim() + "\n\n" + source.substring(start, end).trim()
+        if (passage.split(Regex("\\s+")).size >= 200) send(passage)
+        return true
     }
 
     private fun send(passage: String) {
@@ -96,7 +92,6 @@ internal class ReadingQuizSession(
         showing = false
         submitted = false
         pending = null
-        startIfReady()
         return true
     }
 
@@ -105,9 +100,9 @@ internal class ReadingQuizSession(
         pending = null
         showing = false
         submitted = false
-        lastChapter = -1
-        endRead = 0
-        discardUnreadChain()
+        consumedChapter = -1
+        consumedEnd = 0
+        first = null
     }
 
     companion object {

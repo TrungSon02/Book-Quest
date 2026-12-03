@@ -3,6 +3,7 @@ import argparse
 import getpass
 import json
 import os
+import re
 import time
 from dataclasses import dataclass
 from urllib.error import HTTPError, URLError
@@ -33,12 +34,51 @@ class FostaError(Exception):
     pass
 
 
+def http_error_detail(error: HTTPError, api_key: str) -> str:
+    try:
+        data = json.loads(error.read(8192))
+    except (OSError, ValueError):
+        return ""
+    if not isinstance(data, dict) or not isinstance(data.get("error"), dict):
+        return ""
+    fields = []
+    for name in ("code", "param"):
+        value = data["error"].get(name)
+        if isinstance(value, str) and api_key not in value and re.fullmatch(r"[a-zA-Z0-9_.-]{1,60}", value):
+            fields.append(f"{name}={value}")
+    return f" ({', '.join(fields)})" if fields else ""
+
+
+def read_completion(response):
+    if response.headers.get_content_type() != "text/event-stream":
+        return json.load(response)
+    for line in response:
+        if not line.startswith(b"data:"):
+            continue
+        payload = line[5:].strip()
+        if not payload or payload == b"[DONE]":
+            continue
+        event = json.loads(payload)
+        if not isinstance(event, dict):
+            raise FostaError("FOSTA returned an invalid stream event.")
+        event_type = event.get("type")
+        if event_type == "response.completed":
+            return event.get("response")
+        if event_type in ("response.failed", "response.incomplete", "error"):
+            raise FostaError(f"FOSTA stream ended with {event_type}.")
+    raise FostaError("FOSTA stream ended before the response completed.")
+
+
 def complete(prompt: str, api_key: str, options: FostaOptions = FostaOptions()) -> tuple[str, str]:
-    payload = {"model": options.model, "stream": False}
-    use_responses = options.service_tier == "ultrafast"
+    use_responses = options.service_tier in ("fast", "ultrafast")
+    stream = options.service_tier == "fast"
+    payload = {"model": options.model, "stream": stream}
     if use_responses:
         route = "/responses"
         payload["input"] = prompt
+        if stream:
+            payload["input"] = [{"role": "user", "content": [{"type": "input_text", "text": prompt}]}]
+            payload["store"] = False
         if options.thinking:
             payload["reasoning"] = {"effort": options.thinking}
     else:
@@ -47,23 +87,31 @@ def complete(prompt: str, api_key: str, options: FostaOptions = FostaOptions()) 
         if options.thinking:
             payload["reasoning_effort"] = options.thinking
     if options.service_tier:
-        payload["service_tier"] = options.service_tier
+        # Codex sends the Fast tier under its compatible wire name.
+        payload["service_tier"] = "priority" if stream else options.service_tier
+    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+    if stream:
+        headers["Accept"] = "text/event-stream"
     request = Request(
         FOSTA_BASE_URL + route,
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+        headers=headers,
     )
     try:
         with build_opener(NoRedirect()).open(request, timeout=120) as response:
-            data = json.load(response)
+            data = read_completion(response)
     except HTTPError as error:
-        raise FostaError(f"FOSTA returned HTTP {error.code}.") from None
+        with error:
+            detail = http_error_detail(error, api_key)
+        raise FostaError(f"FOSTA returned HTTP {error.code}{detail}.") from None
     except URLError as error:
         if isinstance(error.reason, TimeoutError):
             raise TimeoutError("FOSTA timed out.") from None
         raise FostaError("Could not connect to FOSTA.") from None
     except ValueError:
         raise FostaError("FOSTA did not return valid JSON.") from None
+    if not isinstance(data, dict):
+        raise FostaError("FOSTA response has no completion.")
     try:
         if use_responses:
             if data.get("status") not in (None, "completed"):

@@ -204,6 +204,9 @@ fun ReadingBookRoute(
     val quizModel = remember(activity, bookId) {
         ViewModelProvider(activity)["book-quiz-$bookId", BookQuizViewModel::class.java]
     }
+    androidx.compose.runtime.DisposableEffect(quizModel, activity) {
+        onDispose { if (!activity.isChangingConfigurations) quizModel.session.reset() }
+    }
     val leaveReader = { quizModel.session.reset(); onBackClick() }
     BackHandler(onBack = leaveReader)
 
@@ -341,27 +344,35 @@ internal fun ReaderContent(
     }
 
     val canNext = !isLastPage || safeChapterIndex < book.chapters.lastIndex
+    var navigationReset by remember { mutableIntStateOf(0) }
+    var timedPage by remember(navigationReset, safeChapterIndex, currentSlice) { mutableStateOf(false) }
     fun advance() {
+        if (timedPage && chapter.quizEligible) {
+            session.beginPair(safeChapterIndex, currentSlice.startCharOffset, currentSlice.endCharOffset, currentSlice.text)
+        }
+        timedPage = false
         if (!isLastPage) navigateToPage(safePageIndex + 1)
         else if (safeChapterIndex < book.chapters.lastIndex) {
-            chapterIndex++
+            chapterIndex = safeChapterIndex + 1
             anchorCharOffset = 0
             pageIndex = 0
         }
     }
 
     val lifecycle = (LocalActivity.current as? ComponentActivity)?.lifecycle
-    LaunchedEffect(session, lifecycle, layoutReady, safeChapterIndex, currentSlice, canNext,
+    LaunchedEffect(session, navigationReset, lifecycle, layoutReady, safeChapterIndex, currentSlice, canNext,
         chapter.quizEligible, activeDialog, session.showing) {
-        if (lifecycle == null || !layoutReady || !canNext || !chapter.quizEligible ||
-            activeDialog != ActiveDialog.None || session.showing || currentSlice.wordCount == 0 ||
-            session.alreadyRead(safeChapterIndex, currentSlice.endCharOffset)) return@LaunchedEffect
+        if (!layoutReady) return@LaunchedEffect
+        if (session.enterPage(safeChapterIndex, fullChapterText, currentSlice.startCharOffset,
+                currentSlice.endCharOffset, chapter.quizEligible && canNext && currentSlice.wordCount > 0)) return@LaunchedEffect
+        if (lifecycle == null || !canNext || !chapter.quizEligible ||
+            activeDialog != ActiveDialog.None || session.showing || currentSlice.wordCount == 0) return@LaunchedEffect
         var remaining = ReadingQuizSession.minimumMillis(currentSlice.wordCount)
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             val started = SystemClock.elapsedRealtime()
             try {
                 delay(remaining)
-                session.qualify(safeChapterIndex, fullChapterText, currentSlice.startCharOffset, currentSlice.endCharOffset)
+                timedPage = true
                 awaitCancellation()
             } finally {
                 remaining = (remaining - (SystemClock.elapsedRealtime() - started)).coerceAtLeast(0L)
@@ -378,6 +389,7 @@ internal fun ReaderContent(
                 wordCount = currentSlice.wordCount,
                 canPrevious = layoutReady && (safePageIndex > 0 || safeChapterIndex > 0),
                 canNext = layoutReady && canNext,
+                quizAvailableOnNext = chapter.quizEligible,
                 pending = session.pending,
                 retry = session::retry,
                 onPrevious = {
@@ -390,8 +402,6 @@ internal fun ReaderContent(
                     }
                 },
                 onNext = next@{
-                    if (chapter.quizEligible && !session.alreadyRead(safeChapterIndex, currentSlice.endCharOffset))
-                        session.discardUnreadChain()
                     if (chapter.quizEligible && session.openOnNext()) return@next
                     if (pageQuestionPending) {
                         afterPageQuestion = AfterPageQuestion.NextPage
@@ -428,6 +438,7 @@ internal fun ReaderContent(
                 chapters = book.chapters,
                 selectedIndex = safeChapterIndex,
                 onSelect = {
+                    navigationReset++
                     session.reset()
                     chapterIndex = it
                     pageIndex = 0
@@ -717,6 +728,7 @@ private fun PageNavigationBar(
     wordCount: Int,
     canPrevious: Boolean,
     canNext: Boolean,
+    quizAvailableOnNext: Boolean,
     pending: PendingQuiz?,
     retry: () -> Unit,
     onPrevious: () -> Unit,
@@ -740,14 +752,18 @@ private fun PageNavigationBar(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
-                when (pending) {
-                    is PendingQuiz.Loading -> Text("Preparing question…", style = MaterialTheme.typography.labelSmall)
-                    is PendingQuiz.Failed -> Text(
-                        "Quiz unavailable · Retry", modifier = Modifier.clickable(onClick = retry),
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                    else -> Text("$wordCount words on page", style = MaterialTheme.typography.labelSmall)
+                Text("$wordCount words on page", style = MaterialTheme.typography.labelSmall)
+                val status = when (pending) {
+                    is PendingQuiz.Loading -> "Preparing question…"
+                    is PendingQuiz.Failed -> "Quiz unavailable · Retry"
+                    is PendingQuiz.Ready -> if (canNext && quizAvailableOnNext) "Question ready · Next" else "Question ready"
+                    null -> " "
                 }
+                Text(
+                    text = status,
+                    modifier = if (pending is PendingQuiz.Failed) Modifier.clickable(onClick = retry) else Modifier,
+                    style = MaterialTheme.typography.labelSmall
+                )
             }
             IconButton(onClick = onNext, enabled = canNext) {
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Next page")

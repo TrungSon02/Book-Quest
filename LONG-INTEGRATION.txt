@@ -9,7 +9,7 @@ Android dùng Kotlin, Jetpack Compose, coroutine, HttpURLConnection và jsoup đ
 App dùng Room và dữ liệu EPUB trong assets theo thiết kế project đã có.
 
 APK debug có applicationId com.example.bookquest.quizdemo để cài song song với bản app của nhóm.
-Bản demo cho phép HTTP tới Python trong manifest debug. Base URL mặc định là http://127.0.0.1:8000.
+App mặc định gọi https://quiz.mulnezt.id.vn. Bản debug cho phép chọn địa chỉ HTTP khi test qua USB.
 
 2. Chạy server Python
 
@@ -20,8 +20,9 @@ Mở PowerShell ở thư mục gốc project rồi chạy
 Khi xuất hiện FOSTA API key, dán key rồi nhấn Enter. Ký tự nhập được ẩn.
 Có thể đặt biến môi trường FOSTA_API_KEY trên máy chạy server để dùng qua nhiều lần khởi động.
 Key được xử lý ở phía Python. Các file đóng gói và APK chỉ chứa URL của Python.
-Cấu hình mặc định dùng FOSTA gpt-6.2-sol và thinking/tốc độ mặc định của nhà cung cấp.
+Cấu hình mặc định dùng FOSTA gpt-6.2-sol và service tier Fast cho cả hai lượt, với thinking mặc định của nhà cung cấp.
 Giữ PowerShell chạy trong suốt lúc demo. Máy chạy Python cần kết nối Internet.
+Server nhận tối đa 30 lượt tạo quiz trong mỗi cửa sổ 60 phút, tính chung cho tất cả thiết bị và tính cả lượt gọi AI bị lỗi. Có thể đổi bằng --max-quizzes-per-hour. Khởi động lại server sẽ đặt lại bộ đếm.
 
 Mở PowerShell thứ hai để kiểm tra
 
@@ -40,6 +41,14 @@ Mỗi request thành công sẽ gọi FOSTA hai lượt. Thử lại sẽ phát 
 
 3. Nối Android với laptop
 
+Để dùng qua 4G, trên laptop chạy backend và connector Cloudflare của tunnel book-quest.
+Trong phần Routes của tunnel, chọn Published application và trỏ quiz.mulnezt.id.vn tới http://127.0.0.1:8000.
+Trên điện thoại tắt Wi-Fi, rút cáp rồi mở https://quiz.mulnezt.id.vn/health để kiểm tra. Khi nhận được status ok, mở app được build bằng cấu hình mặc định.
+
+Để test qua USB, build bản dùng địa chỉ cục bộ trước khi cài:
+
+    .\gradlew.bat "-PbookQuestQuizUrl=http://127.0.0.1:8000" :app:assembleDebug
+
 Cách đã kiểm tra là dùng ADB reverse. Trên máy này Android SDK đặt tại D:\Android.
 Chạy lệnh sau khi emulator đã mở
 
@@ -55,7 +64,7 @@ Cài APK
 
 Hoặc cài file Book-Quest-Long-debug.apk trong gói bàn giao.
 Mở Book Quest, chọn sách từ thư viện và vào Reading Page.
-Chọn một chương có nội dung thật, đọc đủ thời gian từng trang rồi bấm Next.
+Chọn một chương có nội dung thật, đọc đủ thời gian trang đầu rồi bấm Next sang trang thứ hai.
 Nếu câu đang tạo, tiếp tục đọc. Khi câu đã sẵn sàng, lần Next hợp lệ sau đó sẽ mở popup.
 
 Nếu demo qua LAN, chạy server trên địa chỉ mạng của laptop
@@ -79,10 +88,10 @@ Nhận diện theo cấu trúc phần tử được áp dụng trước bước 
 Các liên kết epub:type=bodymatter trong mục lục được xử lý như liên kết điều hướng.
 Nếu EPUB lỗi, phần mô tả sách dự phòng được đánh cờ loại khỏi quiz.
 
-Mỗi trang đủ điều kiện sau max(3 giây, số từ x 0,1 giây) ở foreground.
-Đây là mặc định chống lướt của bản demo, nhóm có thể chỉnh tại ReadingQuizSession.minimumMillis.
-Khi số từ của các trang hợp lệ đạt ít nhất 200, app chốt toàn bộ text đã gom và gửi ngay trong nền.
-Ví dụ 120 từ và 95 từ tạo đúng một request 215 từ trước khi người dùng bấm Next lần thứ hai.
+Trang đầu của mỗi cặp đủ điều kiện sau max(3 giây, số từ x 0,1 giây) ở foreground.
+Khi bấm Next và trang thứ hai đã dàn xong, app gửi cả hai trang nếu tổng đạt ít nhất 200 từ.
+Cặp dưới ngưỡng được bỏ qua. Cặp kế tiếp bắt đầu từ một trang đầu mới.
+Ví dụ trang đầu 157 từ và trang sau 159 từ tạo một request 316 từ ngay khi vào trang sau.
 Backend tự đánh số đoạn theo dòng trống. App giữ nguyên thứ tự text và gửi cả phần vượt ngưỡng.
 Thời gian đang ở nền hoặc đang mở popup không được tính vào trang đọc.
 
@@ -90,7 +99,7 @@ Next khi câu đã sẵn sàng sẽ mở popup và giữ thao tác lật trang.
 Người đọc chọn A-D, Check hiện đúng/sai cùng giải thích. Continue Reading lật trang đúng một lần.
 Next lúc đang tạo câu vẫn lật trang. API trả về chỉ cập nhật trạng thái, câu mở ở lần Next sau.
 API lỗi hoặc kết quả bị validator chặn sẽ hiện Quiz unavailable · Retry. Retry gửi đúng text cũ.
-Một phiên đọc chỉ giữ một câu đang chờ hoặc đang hiển thị. Các trang đọc thêm được gom riêng.
+Một phiên đọc chỉ giữ một câu đang chờ hoặc đang hiển thị.
 Các nút Check và Retry được khóa theo trạng thái để tránh nộp hoặc gửi lặp.
 
 Next quá sớm xóa chuỗi đang gom. Đoạn đã gửi và đoạn chờ Retry vẫn được giữ riêng.
@@ -139,7 +148,7 @@ Lệnh kiểm tra backend
 
 Lệnh build Android và unit test
 
-    .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest
+    .\gradlew.bat "-PbookQuestQuizUrl=http://127.0.0.1:8000" :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest
 
 Máy kiểm tra dùng JDK 21 tại C:\Program Files\Java\jdk-21.0.10 và SDK tại D:\Android.
 SDK Android 37 đã được cài thêm để build theo cấu hình compileSdk 37 của project.
@@ -150,7 +159,7 @@ phần XHTML trộn lời nói đầu/chương thật, lướt nhanh và đổi 
 
 Kiểm tra trên emulator-5554 đã chạy UI Compose, HTTP từ app tới Python thật và validator.
 Phản hồi từ model trong ca kiểm tra UI được cố định để kiểm tra chính xác thao tác và retry.
-Luồng kiểm tra gồm Preface bị loại, 120+95 từ, request trước Next, lỗi lần đầu, Retry cùng text,
+Lần kiểm tra trước ngày 02/12 dùng Preface bị loại, 120+95 từ, request trước Next, lỗi lần đầu, Retry cùng text,
 cất câu tới Next, khóa Check trước khi chọn, chấm đúng, callback một lần và Continue Reading.
 Host phục vụ ca kiểm tra này nằm ở backend/ui_test_server.py, dùng cổng 18081.
 
