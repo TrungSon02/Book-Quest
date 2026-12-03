@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ButtonDefaults
@@ -48,6 +49,7 @@ fun SettingPage(
     coinBalance: Int,
     onAccountInfoClick: () -> Unit,
     onPreferencesClick: () -> Unit,
+    onStatisticsClick: () -> Unit,
     onShopClick: () -> Unit,
     onCoinHistoryClick: () -> Unit,
     onRemindersClick: () -> Unit,
@@ -74,6 +76,11 @@ fun SettingPage(
             icon = Icons.Filled.Settings,
             title = "Reading preferences",
             onClick = onPreferencesClick
+        )
+        SettingItem(
+            icon = Icons.AutoMirrored.Filled.List,
+            title = "Reading statistics",
+            onClick = onStatisticsClick
         )
         SettingItem(
             icon = Icons.Filled.ShoppingCart,
@@ -192,6 +199,7 @@ private fun SettingPagePreview() {
             coinBalance = 5000,
             onAccountInfoClick = {},
             onPreferencesClick = {},
+            onStatisticsClick = {},
             onShopClick = {},
             onCoinHistoryClick = {},
             onRemindersClick = {},

@@ -33,6 +33,7 @@ private const val NOTICE_DURATION_MS = 2500L
 private enum class SettingDestination {
     Main,
     AccountInfo,
+    Statistics,
     Shop,
     CoinHistory,
     Reminders
@@ -76,6 +77,7 @@ fun SettingRoute(
                 coinBalance = account.coinBalance,
                 onAccountInfoClick = { showPasswordGate = true },
                 onPreferencesClick = onEditPreferences,
+                onStatisticsClick = { destination = SettingDestination.Statistics },
                 onShopClick = { destination = SettingDestination.Shop },
                 onCoinHistoryClick = { destination = SettingDestination.CoinHistory },
                 onRemindersClick = { destination = SettingDestination.Reminders },
@@ -88,6 +90,10 @@ fun SettingRoute(
                     destination = SettingDestination.Main
                     notice = "Account information updated"
                 },
+                onBack = { destination = SettingDestination.Main }
+            )
+            SettingDestination.Statistics -> PlaceholderPage(
+                title = "Reading statistics",
                 onBack = { destination = SettingDestination.Main }
             )
             SettingDestination.Shop -> PlaceholderPage(
