@@ -17,8 +17,8 @@ interface BookDao {
     WHERE
         (
             :searchText = ''
-            OR title LIKE '%' || :searchText || '%'
-            OR author_name LIKE '%' || :searchText || '%'
+            OR instr(lower(title), lower(:searchText)) > 0
+            OR instr(lower(author_name), lower(:searchText)) > 0
         )
     AND
         (

@@ -117,6 +117,7 @@ fun BookQuestApp() {
         when (selectedTab) {
             0 -> HomePage(
                 modifier = Modifier.padding(innerPadding),
+                userId = currentUserId,
                 onBookClick = { bookId -> selectedBookId = bookId }
             )
             1 -> SettingTab(

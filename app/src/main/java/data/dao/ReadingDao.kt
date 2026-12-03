@@ -72,6 +72,19 @@ interface ReadingDao {
     @Query("SELECT * FROM reading_progress WHERE user_id = :userId ORDER BY last_read_at DESC")
     fun observeUserReadingProgress(userId: Long): Flow<List<ReadingProgressEntity>>
 
+    // UC-003: deduplicate meaningful activity by book, scoped to the active user.
+    // Chapter completion alone does not imply that an entire book is completed.
+    @Query("""
+        SELECT book_id FROM reading_sessions
+        WHERE user_id = :userId AND (duration_seconds > 0 OR words_read > 0)
+        UNION
+        SELECT c.book_id FROM reading_progress rp
+        INNER JOIN chapters c ON c.chapter_id = rp.chapter_id
+        WHERE rp.user_id = :userId AND (rp.page_index > 0 OR rp.progress_percent > 0)
+        ORDER BY book_id
+    """)
+    fun observeActiveReadingBookIds(userId: Long): Flow<List<Long>>
+
     @Transaction
     suspend fun upsertReadingProgress(progress: ReadingProgressEntity): Long {
         val existing = progress.chapterId?.let { getReadingProgress(progress.userId, it) }

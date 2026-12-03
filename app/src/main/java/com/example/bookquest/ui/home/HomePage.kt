@@ -52,6 +52,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import data.AppDatabase
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Button
 
 private val motivationQuotes = listOf(
     "A book is a gift you can open again and again",
@@ -70,10 +72,13 @@ private val englishLevels = listOf("A1", "A2", "B1", "B2", "C1", "C2")
 @Composable
 fun HomePage(
     modifier: Modifier = Modifier,
+    userId: Long? = null,
     onBookClick: (Long) -> Unit = {}
 ){
     val quote = rememberSaveable { motivationQuotes.random() }
-    val viewModel: HomeViewModel = viewModel()
+    val context = LocalContext.current
+    val factory = remember(context, userId) { HomeViewModel.factory(context, userId) }
+    val viewModel: HomeViewModel = viewModel(key = "home:${userId ?: "guest"}", factory = factory)
 
     val query by viewModel.query.collectAsState()
     val genre by viewModel.genre.collectAsState()
@@ -162,6 +167,16 @@ fun HomePage(
             )
         }
 
+        when (val state = booksState) {
+            BooksUiState.Loading -> CircularProgressIndicator()
+            is BooksUiState.Success -> Text(state.message, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            is BooksUiState.Error -> Button(onClick = viewModel::retry) { Text("Retry") }
+        }
+        if (viewModel.genreError.collectAsState().value) {
+            Text("Could not load genres.", color = MaterialTheme.colorScheme.error)
+            Button(onClick = viewModel::retry) { Text("Retry genres") }
+        }
         //Book list
         LazyVerticalStaggeredGrid(
             horizontalArrangement = Arrangement.spacedBy(24.dp),
@@ -174,7 +189,7 @@ fun HomePage(
                 item(span = StaggeredGridItemSpan.FullLine) {
                     NoBooksMessage(
                         text = state.message,
-                        hint = "Please close the app and try again."
+                        hint = "Tap Retry to load books again."
                     )
                 }
             }

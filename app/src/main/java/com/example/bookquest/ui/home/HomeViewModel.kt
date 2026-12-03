@@ -1,6 +1,18 @@
 package com.example.bookquest.ui.home
 
 import android.app.Application
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.example.bookquest.ui.browse.RecommendationRepository
+import com.example.bookquest.ui.browse.RankSnapshot
+import com.example.bookquest.ui.browse.orderVisibleBooks
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onStart
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -20,7 +32,7 @@ import kotlinx.coroutines.flow.stateIn
 // The three things the book grid can be showing
 sealed interface BooksUiState {
     data object Loading : BooksUiState
-    data class Success(val books: List<BookWithGenres>) : BooksUiState
+    data class Success(val books: List<BookWithGenres>, val message: String = "") : BooksUiState
     data class Error(val message: String) : BooksUiState
 }
 
@@ -32,9 +44,33 @@ private data class BookFilters(
     val recommendationsOn: Boolean
 )
 
-class HomeViewModel(application: Application) : AndroidViewModel(application) {
+@OptIn(ExperimentalCoroutinesApi::class)
+class HomeViewModel(application: Application, private val userId: Long? = null) : AndroidViewModel(application) {
+    private val repository = RecommendationRepository(application, userId)
+    private val retryVersion = MutableStateFlow(0)
+    private val _genreError = MutableStateFlow(false)
+    val genreError = _genreError.asStateFlow()
+    fun retry() { retryVersion.value += 1 }
 
-    private val bookDao = AppDatabase.get(application).bookDao()
+    private val ranking = retryVersion.flatMapLatest {
+        repository.observeRanking().map<RankSnapshot, RankSnapshot?> { it }
+            .onStart { emit(null) }
+            .catch { error ->
+                if (error is CancellationException) throw error
+                Log.e("HomeViewModel", "AI ranking unavailable", error)
+                emit(RankSnapshot(null, "AI unavailable · showing A–Z"))
+            }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(0, replayExpirationMillis = 0), null)
+
+    companion object {
+        fun factory(context: Context, userId: Long?) = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                require(modelClass == HomeViewModel::class.java)
+                return HomeViewModel(context.applicationContext as Application, userId) as T
+            }
+        }
+    }
 
     // ----- What the user has chosen -----
 
@@ -70,11 +106,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     // ----- What the screen shows -----
 
     // Genre names for the dropdown. If reading them fails, the dropdown is just empty.
-    val genreNames: StateFlow<List<String>> = bookDao.getGenreNames()
-        .catch { error ->
-            Log.e("HomeViewModel", "Could not load genres", error)
-            emit(emptyList())
-        }
+    val genreNames: StateFlow<List<String>> = retryVersion.flatMapLatest {
+        repository.genres().onStart { _genreError.value = false }
+            .catch { error ->
+                if (error is CancellationException) throw error
+                Log.e("HomeViewModel", "Could not load genres", error)
+                _genreError.value = true
+                emit(emptyList())
+            }
+    }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -92,23 +132,22 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
             // Every time a filter changes, switch to a fresh query
+            .combine(retryVersion) { filters, _ -> filters }
             .flatMapLatest { filters ->
-                bookDao.searchBooks(
-                    searchText = filters.searchText,
-                    level = filters.level,
-                    genreName = filters.genre
-                )
-                    // The explicit types let us emit Error from catch below
-                    .map<List<BookWithGenres>, BooksUiState> { books ->
-                        BooksUiState.Success(
-                            applyRecommendationOrder(books, filters.recommendationsOn)
-                        )
-                    }
-                    // UC-003: "Book collection cannot be retrieved" shows an error message
+                val order: Flow<RankSnapshot?> = if (filters.recommendationsOn) ranking
+                    else flowOf(RankSnapshot(null, "Alphabetical A–Z"))
+                combine(repository.search(filters.searchText, filters.genre, filters.level), order) { books, rank ->
+                    val state: BooksUiState = BooksUiState.Success(
+                        orderVisibleBooks(books, rank?.ids, { it.book.id }, { it.book.title }),
+                        rank?.message ?: "Preparing recommendations…"
+                    )
+                    state
+                }.onStart { emit(BooksUiState.Loading) }
                     .catch { error ->
+                        if (error is CancellationException) throw error
                         Log.e("HomeViewModel", "Could not load books", error)
                         emit(BooksUiState.Error("Something went wrong while loading the books."))
-                    }
+                    }.flowOn(Dispatchers.Default)
             }
             .stateIn(
                 scope = viewModelScope,
@@ -116,19 +155,5 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 initialValue = BooksUiState.Loading
             )
 
-    private fun applyRecommendationOrder(
-        books: List<BookWithGenres>,
-        recommendationsOn: Boolean
-    ): List<BookWithGenres> {
 
-        if (!recommendationsOn) {
-            // Toggle off: alphabetical by title. The DAO query already sorts this way.
-            return books
-        }
-
-        // TODO: toggle on should sort by AI relevance (UC-003, main flow steps 3 and 4).
-        // No recommendation data exists yet, so for now we fall back to alphabetical,
-        // which is what the spec says to do when the recommendation model fails.
-        return books
-    }
 }
