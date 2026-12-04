@@ -72,6 +72,8 @@ import com.example.bookquest.ui.theme.BookQuestTheme
 import data.AppDatabase
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+import android.util.Log
+import kotlinx.coroutines.CancellationException
 
 private enum class ActiveDialog { None, PageQuestion, ChapterQuiz }
 
@@ -82,6 +84,9 @@ private const val MAX_ZOOM_SCALE = 2.20f
 private const val ZOOM_BUTTON_STEP = 0.10f
 private const val BASE_FONT_SIZE_SP = 18f
 private const val BASE_LINE_HEIGHT_SP = 27f
+
+// Tells "still loading" (null) apart from "loaded, nothing saved" (SavedPosition(null))
+private data class SavedPosition(val position: ReadingPosition?)
 
 internal data class DynamicPageSlice(
     val text: String,
@@ -194,6 +199,7 @@ fun ReadingBookRoute(
     val context = LocalContext.current
     val readingViewModel: ReadingViewModel = viewModel()
     val bookDao = remember { AppDatabase.get(context).bookDao() }
+    val readingDao = remember { AppDatabase.get(context).readingDao() }
 
     val loadedBook by produceState<ReadingBook?>(initialValue = null, key1 = bookId) {
         val entity = bookDao.getBookById(bookId)
@@ -220,8 +226,36 @@ fun ReadingBookRoute(
         }
     }
 
+    // null = still loading. SavedPosition(null) = loaded, and nothing was saved for this book.
+    val savedPosition by produceState<SavedPosition?>(
+        initialValue = null,
+        key1 = bookId,
+        key2 = userId
+    ) {
+        value = try {
+            val saved = readingDao.getReadingProgress(userId, bookId)
+            SavedPosition(
+                saved?.let {
+                    ReadingPosition(
+                        chapterIndex = it.chapterIndex,
+                        pageIndex = it.pageIndex,
+                        charOffset = it.charOffset,
+                        textScalePercent = it.textScalePercent
+                    )
+                }
+            )
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+
+            // TODO (error handling step): tell the user, then start from the beginning
+            Log.e("ReadingBookRoute", "Could not load saved reading progress", error)
+            SavedPosition(null)
+        }
+    }
+
     val currentBook = loadedBook
-    if (currentBook == null) {
+    val currentPosition = savedPosition
+    if (currentBook == null || currentPosition == null) {
         BackHandler(onBack = onBackClick)
         Box(
             modifier = modifier.fillMaxSize(),
@@ -243,6 +277,7 @@ fun ReadingBookRoute(
         ReadingScreen(
             book = currentBook,
             onBackClick = onBackClick,
+            initialPosition = currentPosition.position,
             onProgressChanged = { position ->
                 readingViewModel.saveProgress(userId, bookId, position)
             },
@@ -255,13 +290,16 @@ fun ReadingBookRoute(
 fun ReadingScreen(
     book: ReadingBook,
     onBackClick: () -> Unit,
+    initialPosition: ReadingPosition? = null,
     onProgressChanged: (ReadingPosition) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var chapterIndex by rememberSaveable { mutableIntStateOf(0) }
-    var pageIndex by rememberSaveable { mutableIntStateOf(0) }
-    var anchorCharOffset by rememberSaveable { mutableIntStateOf(0) }
-    var rawZoomScale by rememberSaveable { mutableFloatStateOf(1f) }
+    var chapterIndex by rememberSaveable { mutableIntStateOf(initialPosition?.chapterIndex ?: 0) }
+    var pageIndex by rememberSaveable { mutableIntStateOf(initialPosition?.pageIndex ?: 0) }
+    var anchorCharOffset by rememberSaveable { mutableIntStateOf(initialPosition?.charOffset ?: 0) }
+    var rawZoomScale by rememberSaveable {
+        mutableFloatStateOf((initialPosition?.textScalePercent ?: 100) / 100f)
+    }
     var activeDialog by rememberSaveable { mutableStateOf(ActiveDialog.None) }
     var afterPageQuestion by rememberSaveable { mutableStateOf(AfterPageQuestion.NextPage) }
     val pageResults = remember { mutableStateMapOf<String, Boolean>() }
@@ -309,12 +347,12 @@ fun ReadingScreen(
         textScalePercent = (zoomScale * 100).roundToInt()
     )
 
-// The last position we know is stored. It starts as the position the book was opened at,
-// so merely opening a book saves nothing.
-    var lastSavedPosition by remember { mutableStateOf(currentPosition) }
+    // The last position we know is stored. It starts as the position the book was opened at,
+    // so merely opening a book saves nothing.
+    var lastSavedPosition by remember { mutableStateOf(initialPosition ?: currentPosition) }
 
-// Save when the chapter, page or text size changes.
-// If the position changes again within 500 ms (pinch zoom does that), this restarts.
+    // Save when the chapter, page or text size changes.
+    // If the position changes again within 500 ms (pinch zoom does that), this restarts.
     LaunchedEffect(currentPosition) {
         if (currentPosition == lastSavedPosition) return@LaunchedEffect
 
