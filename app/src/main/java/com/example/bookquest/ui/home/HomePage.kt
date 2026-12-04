@@ -1,6 +1,8 @@
 package com.example.bookquest.ui.home
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -17,8 +20,12 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -57,6 +64,7 @@ import coil.compose.AsyncImage
 import data.AppDatabase
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import data.entity.ReadingProgressWithBook
 
 private val motivationQuotes = listOf(
@@ -88,6 +96,7 @@ fun HomePage(
         factory = remember(context, userId) { ContinueReadingViewModel.factory(context, userId) }
     )
     val continueItems by continueViewModel.items.collectAsState()
+    val removeError by continueViewModel.removeError.collectAsState()
 
     val query by viewModel.query.collectAsState()
     val genre by viewModel.genre.collectAsState()
@@ -173,7 +182,9 @@ fun HomePage(
                 item(key = "continue-section", span = StaggeredGridItemSpan.FullLine) {
                     ContinueReadingSection(
                         readingItems = continueItems,
-                        onBookClick = onBookClick
+                        errorMessage = removeError,
+                        onBookClick = onBookClick,
+                        onClearProgress = continueViewModel::clearProgress
                     )
                 }
             }
@@ -408,9 +419,14 @@ private fun NoBooksMessage(
 @Composable
 private fun ContinueReadingSection(
     readingItems: List<ReadingProgressWithBook>,
+    errorMessage: String?,
     onBookClick: (Long) -> Unit,
+    onClearProgress: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // The book the user tapped X on, waiting for their confirmation
+    var itemToClear by remember { mutableStateOf<ReadingProgressWithBook?>(null) }
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -427,6 +443,14 @@ private fun ContinueReadingSection(
             modifier = Modifier.fillMaxWidth(0.5f)
         )
 
+        if (errorMessage != null) {
+            Text(
+                text = errorMessage,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(
                 items = readingItems,
@@ -434,7 +458,8 @@ private fun ContinueReadingSection(
             ) { item ->
                 ContinueBookCard(
                     item = item,
-                    onClick = { onBookClick(item.progress.bookId) }
+                    onClick = { onBookClick(item.progress.bookId) },
+                    onClearClick = { itemToClear = item }
                 )
             }
         }
@@ -445,12 +470,42 @@ private fun ContinueReadingSection(
             modifier = Modifier.fillMaxWidth()
         )
     }
+
+    itemToClear?.let { item ->
+        AlertDialog(
+            onDismissRequest = { itemToClear = null },
+            title = { Text("Remove from Continue Your Quest?") },
+            text = {
+                Text(
+                    "Your saved chapter, page and text size for \"${item.book.title}\" " +
+                            "will be deleted. The book stays in the library and will start " +
+                            "from Chapter 1 next time."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onClearProgress(item.progress.bookId)
+                        itemToClear = null
+                    }
+                ) {
+                    Text("Remove")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { itemToClear = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 }
 
 @Composable
 private fun ContinueBookCard(
     item: ReadingProgressWithBook,
     onClick: () -> Unit,
+    onClearClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val book = item.book
@@ -480,6 +535,23 @@ private fun ContinueBookCard(
                         .clip(RoundedCornerShape(12.dp))
                 )
                 ImageBadge(book.level, Modifier.align(Alignment.BottomEnd))
+                // Small round X on the top-right of the cover
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .size(32.dp)
+                        .background(Color.Black.copy(alpha = 0.65f), CircleShape)
+                        .clickable(onClick = onClearClick)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = "Remove ${book.title} from Continue Your Quest",
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
             }
 
             Text(
