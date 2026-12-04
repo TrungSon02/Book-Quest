@@ -93,6 +93,7 @@ fun BookQuestApp() {
     if (activeBookId != null) {
         ReadingBookRoute(
             bookId = activeBookId,
+            userId = currentUserId,
             onBackClick = { selectedBookId = null }
         )
         return

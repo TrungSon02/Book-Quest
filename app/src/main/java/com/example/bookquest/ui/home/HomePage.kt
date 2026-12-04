@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
@@ -54,6 +57,7 @@ import coil.compose.AsyncImage
 import data.AppDatabase
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Button
+import data.entity.ReadingProgressWithBook
 
 private val motivationQuotes = listOf(
     "A book is a gift you can open again and again",
@@ -79,6 +83,11 @@ fun HomePage(
     val context = LocalContext.current
     val factory = remember(context, userId) { HomeViewModel.factory(context, userId) }
     val viewModel: HomeViewModel = viewModel(key = "home:${userId ?: "guest"}", factory = factory)
+    val continueViewModel: ContinueReadingViewModel = viewModel(
+        key = "continue:${userId ?: "guest"}",
+        factory = remember(context, userId) { ContinueReadingViewModel.factory(context, userId) }
+    )
+    val continueItems by continueViewModel.items.collectAsState()
 
     val query by viewModel.query.collectAsState()
     val genre by viewModel.genre.collectAsState()
@@ -143,30 +152,6 @@ fun HomePage(
             FilterDropdownChip("Level", englishLevels, level) { viewModel.onLevelChange(it) }
         }
 
-        if(1==2) { //Change with the checking if user has read any books afterward
-            //Continue where u left off
-            Text(
-                "Continue Your Quest!",
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp,
-                modifier = Modifier.align(Alignment.Start)
-            )
-
-            HorizontalDivider(
-                thickness = 2.dp,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .fillMaxWidth(0.5f)
-                    .align(Alignment.Start)
-            )
-
-            HorizontalDivider(
-                thickness = 2.dp,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
         when (val state = booksState) {
             BooksUiState.Loading -> CircularProgressIndicator()
             is BooksUiState.Success -> Text(state.message, style = MaterialTheme.typography.bodySmall,
@@ -184,6 +169,15 @@ fun HomePage(
             columns = StaggeredGridCells.Adaptive(minSize = 150.dp),
             modifier = Modifier.weight(1f)
         ) {
+            if (continueItems.isNotEmpty()) {
+                item(key = "continue-section", span = StaggeredGridItemSpan.FullLine) {
+                    ContinueReadingSection(
+                        readingItems = continueItems,
+                        onBookClick = onBookClick
+                    )
+                }
+            }
+
             val state = booksState
             if (state is BooksUiState.Error) {
                 item(span = StaggeredGridItemSpan.FullLine) {
@@ -408,5 +402,101 @@ private fun NoBooksMessage(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
+    }
+}
+
+@Composable
+private fun ContinueReadingSection(
+    readingItems: List<ReadingProgressWithBook>,
+    onBookClick: (Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = "Continue Your Quest!",
+            fontWeight = FontWeight.Bold,
+            fontSize = 20.sp
+        )
+
+        HorizontalDivider(
+            thickness = 2.dp,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.fillMaxWidth(0.5f)
+        )
+
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(
+                items = readingItems,
+                key = { item -> item.progress.bookId }
+            ) { item ->
+                ContinueBookCard(
+                    item = item,
+                    onClick = { onBookClick(item.progress.bookId) }
+                )
+            }
+        }
+
+        HorizontalDivider(
+            thickness = 2.dp,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun ContinueBookCard(
+    item: ReadingProgressWithBook,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val book = item.book
+    val progress = item.progress
+
+    Card(
+        onClick = onClick,
+        modifier = modifier.width(130.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    ) {
+        Column(
+            modifier = Modifier.padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box {
+                AsyncImage(
+                    model = "file:///android_asset/${book.coverPath}",
+                    contentDescription = book.title,
+                    contentScale = ContentScale.Crop,
+                    placeholder = painterResource(R.drawable.sample_cover),
+                    error = painterResource(R.drawable.sample_cover),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(2f / 3f)
+                        .clip(RoundedCornerShape(12.dp))
+                )
+                ImageBadge(book.level, Modifier.align(Alignment.BottomEnd))
+            }
+
+            Text(
+                text = book.title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold,
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            // The saved position, counted from 1 for people
+            Text(
+                text = "Chapter ${progress.chapterIndex + 1} · Page ${progress.pageIndex + 1}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }

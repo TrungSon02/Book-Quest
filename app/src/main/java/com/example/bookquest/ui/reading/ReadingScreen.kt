@@ -65,10 +65,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.bookquest.R
 import com.example.bookquest.ui.theme.BookQuestTheme
 import data.AppDatabase
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 private enum class ActiveDialog { None, PageQuestion, ChapterQuiz }
@@ -185,12 +187,12 @@ private fun countWords(text: String): Int {
 @Composable
 fun ReadingBookRoute(
     bookId: Long,
+    userId: Long,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    BackHandler(onBack = onBackClick)
-
     val context = LocalContext.current
+    val readingViewModel: ReadingViewModel = viewModel()
     val bookDao = remember { AppDatabase.get(context).bookDao() }
 
     val loadedBook by produceState<ReadingBook?>(initialValue = null, key1 = bookId) {
@@ -220,6 +222,7 @@ fun ReadingBookRoute(
 
     val currentBook = loadedBook
     if (currentBook == null) {
+        BackHandler(onBack = onBackClick)
         Box(
             modifier = modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
@@ -240,6 +243,9 @@ fun ReadingBookRoute(
         ReadingScreen(
             book = currentBook,
             onBackClick = onBackClick,
+            onProgressChanged = { position ->
+                readingViewModel.saveProgress(userId, bookId, position)
+            },
             modifier = modifier
         )
     }
@@ -249,6 +255,7 @@ fun ReadingBookRoute(
 fun ReadingScreen(
     book: ReadingBook,
     onBackClick: () -> Unit,
+    onProgressChanged: (ReadingPosition) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var chapterIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -294,6 +301,34 @@ fun ReadingScreen(
 
     val totalPages = dynamicPages.size.coerceAtLeast(1)
     val safePageIndex = pageIndex.coerceIn(0, totalPages - 1)
+    // The position we would save right now
+    val currentPosition = ReadingPosition(
+        chapterIndex = safeChapterIndex,
+        pageIndex = safePageIndex,
+        charOffset = anchorCharOffset,
+        textScalePercent = (zoomScale * 100).roundToInt()
+    )
+
+// The last position we know is stored. It starts as the position the book was opened at,
+// so merely opening a book saves nothing.
+    var lastSavedPosition by remember { mutableStateOf(currentPosition) }
+
+// Save when the chapter, page or text size changes.
+// If the position changes again within 500 ms (pinch zoom does that), this restarts.
+    LaunchedEffect(currentPosition) {
+        if (currentPosition == lastSavedPosition) return@LaunchedEffect
+
+        delay(500)
+        onProgressChanged(currentPosition)
+        lastSavedPosition = currentPosition
+    }
+
+// Back to Home: save the latest position right away, then leave
+    val handleBack = {
+        onProgressChanged(currentPosition)
+        onBackClick()
+    }
+    BackHandler(onBack = handleBack)
     val currentSlice = dynamicPages.getOrElse(safePageIndex) {
         DynamicPageSlice("", 0, 0, 0)
     }
@@ -342,7 +377,7 @@ fun ReadingScreen(
             ReaderTopBar(
                 book = book,
                 zoomScale = zoomScale,
-                onBackClick = onBackClick,
+                onBackClick = handleBack,
                 onZoomOut = {
                     rawZoomScale = (zoomScale - ZOOM_BUTTON_STEP).coerceAtLeast(MIN_ZOOM_SCALE)
                 },
