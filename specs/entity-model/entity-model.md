@@ -14,179 +14,149 @@ The model is still a draft. Some entities and attributes may be adjusted as the 
 
 ### 2.1 User
 
-Stores user account information, reading preferences, and general account progress.
+Stores user account information, reading preferences, and current account statistics.
 
-| Attribute | Description |
-|---|---|
-| userId | Unique user ID |
-| username | User's username |
-| email | User's email address |
-| passwordHash | Hashed password |
-| coinBalance | Current coin balance |
-| currentStreak | Current reading streak |
-| longestStreak | Longest reading streak achieved |
-| createdAt | Account creation date |
-| lastLoginAt | Date and time of the user's last login |
-| englishLevel | User's English proficiency level (A1–C2) |
-| timezone | User's timezone |
-| accountRole | User's account role |
-| lastDayStreakClaimed | Last date on which the user claimed their streak |
-| habit21dEnabled | Whether 21-Day Mode is enabled |
-| reminderTime | User's preferred daily reminder time |
+| Attribute            | Description                                                         | Constraints              |
+|----------------------|---------------------------------------------------------------------|--------------------------|
+| userId               | Unique identifier of the user                                       | Primary Key              |
+| username             | User's username                                                     | Unique, Not Null         |
+| email                | User's email address                                                | Unique, Not Null         |
+| passwordHash         | Hashed user password                                                | Not Null                 |
+| coinBalance          | User's current coin balance                                         | Not Null, Default: 0     |
+| currentStreak        | User's currently maintained reading streak                          | Not Null, Default: 0     |
+| longestStreak        | User's longest recorded reading streak                              | Not Null, Default: 0     |
+| lastDayStreakClaimed | Last calendar date on which the user fulfilled the streak condition | Nullable                 |
+| createdAt            | Date and time the account was created                               | Not Null                 |
+| englishLevel         | User's English proficiency level (A1–C2)                            | Not Null                 |
+| timezone             | User's timezone for calendar-day calculations and reminders         | Not Null                 |
+| accountRole          | User's account role (e.g. USER, ADMIN)                              | Not Null, Default: USER  |
+| habit21dEnabled      | Whether 21-Day Habit Formation Mode is enabled                      | Not Null, Default: true  |
+| reminderTime         | User's preferred daily reminder time                                | Not Null, Default: 17:00 |
 
 ### 2.2 Book
 
-Stores information about books available in the application.
+Stores information about books available in the Book Quest library.
 
-| Attribute | Description |
-|---|---|
-| bookId | Unique book ID |
-| title | Book title |
-| authorName | Author's name |
-| description | Book description |
-| englishLevel | Required English level (A1–C2) |
-| wordCount | Total number of words |
-| coverImageUrl | Book cover image location |
-| publicationDate | Original publication date |
-| createdAt | Date the book was added to the database |
+| Attribute       | Description                                             | Constraints |
+|-----------------|---------------------------------------------------------|-------------|
+| bookId          | Unique identifier of the book                           | Primary Key |
+| title           | Book title                                              | Not Null    |
+| authorName      | Name of the book's author                               | Not Null    |
+| description     | Description or summary of the book                      | Nullable    |
+| englishLevel    | English proficiency level required for the book (A1–C2) | Not Null    |
+| wordCount       | Total number of words in the book                       | Not Null    |
+| coverImageUrl   | Location of the book's cover image                      | Nullable    |
+| publicationDate | Original publication date of the book                   | Nullable    |
+| createdAt       | Date and time the book record was created               | Not Null    |
 
-### 2.3 Chapter
+### 2.3 Genre
 
-Stores chapter information belonging to a book.
+Stores the available book genres used for categorization and user reading preferences.
 
-| Attribute | Description |
-|---|---|
-| chapterId | Unique chapter ID |
-| bookId | Associated book ID |
-| chapterNumber | Chapter's position in the book |
-| title | Chapter title |
-| wordCount | Number of words in the chapter |
-| epubChapterRef | Reference to the chapter in the EPUB file |
+| Attribute | Description                                                | Constraints      |
+|-----------|------------------------------------------------------------|------------------|
+| genreId   | Unique identifier of the genre                             | Primary Key      |
+| genreName | Name of the genre (e.g. Fantasy, Mystery, Science Fiction) | Unique, Not Null |
 
-### 2.4 Genre
+### 2.4 BookGenre
 
-Stores the available book genres.
+Associates books with their corresponding genres.
 
-| Attribute | Description |
-|---|---|
-| genreId | Unique genre ID |
-| genreName | Genre name |
+This entity resolves the many-to-many relationship between Book and Genre.
 
-### 2.5 BookGenre
+| Attribute | Description                        | Constraints                              |
+|-----------|------------------------------------|------------------------------------------|
+| bookId    | Identifier of the associated book  | Primary Key, Foreign Key → Book.bookId   |
+| genreId   | Identifier of the associated genre | Primary Key, Foreign Key → Genre.genreId |
 
-Connects books with their associated genres.
+Composite Primary Key: (bookId, genreId)
 
-| Attribute | Description |
-|---|---|
-| bookId | Associated book ID |
-| genreId | Associated genre ID |
+### 2.5 UserGenre
 
-**Primary Key:** (bookId, genreId)
+Stores the genres selected by users as their reading preferences.
 
-### 2.6 UserGenre
+This entity resolves the many-to-many relationship between User and Genre.
 
-Stores the genres preferred by each user.
+| Attribute | Description                       | Constraints                              |
+|-----------|-----------------------------------|------------------------------------------|
+| userId    | Identifier of the associated user | Primary Key, Foreign Key → User.userId   |
+| genreId   | Identifier of the selected genre  | Primary Key, Foreign Key → Genre.genreId |
 
-| Attribute | Description |
-|---|---|
-| userId | Associated user ID |
-| genreId | Preferred genre ID |
+Composite Primary Key: (userId, genreId)
 
-**Primary Key:** (userId, genreId)
+### 2.6 BookFile
 
-### 2.7 BookFile
+Stores information about the files associated with each book.
 
-Stores the files associated with a book.
+| Attribute  | Description                             | Constraints               |
+|------------|-----------------------------------------|---------------------------|
+| fileId     | Unique identifier of the book file      | Primary Key               |
+| bookId     | Identifier of the associated book       | Foreign Key → Book.bookId |
+| format     | File format (currently EPUB)            | Not Null                  |
+| filePath   | Local location or path of the book file | Not Null                  |
+| fileSize   | Size of the book file                   | Not Null                  |
+| uploadedAt | Date and time the file was added        | Not Null                  |
 
-| Attribute | Description |
-|---|---|
-| fileId | Unique file ID |
-| bookId | Associated book ID |
-| format | File format (EPUB or PDF) |
-| fileUrl | File location or path |
-| fileSize | File size |
-| uploadedAt | Date and time the file was added |
+One Book can have multiple associated BookFile records.
 
-### 2.8 ReadingProgress
+### 2.7 ReadingProgress
 
-Stores the latest saved reading position for a user in a particular book.
+Stores the latest saved reading position of a user for each book.
 
-| Attribute | Description |
-|---|---|
-| progressId | Unique progress record ID |
-| userId | Associated user ID |
-| bookId | Associated book ID |
-| chapterNumber | Last-read chapter number |
-| pageNumber | Last-read page number |
-| textSize | Saved reading text size |
-| lastReadAt | Date and time the progress was last updated |
+| Attribute        | Description                                                 | Constraints               |
+|------------------|-------------------------------------------------------------|---------------------------|
+| progressId       | Unique identifier of the reading progress record            | Primary Key               |
+| userId           | Identifier of the associated user                           | Foreign Key → User.userId |
+| bookId           | Identifier of the associated book                           | Foreign Key → Book.bookId |
+| chapterIndex     | Index of the current chapter                                | Not Null                  |
+| pageIndex        | Index of the current page                                   | Not Null                  |
+| charOffset       | Character offset used to restore the exact reading position | Not Null                  |
+| textScalePercent | Current text scaling percentage                             | Not Null                  |
+| progressPercent  | Overall reading completion percentage                       | Not Null                  |
+| lastReadAt       | Date and time the book was last read                        | Not Null                  |
 
-**Constraint:** Each user can have only one ReadingProgress record per book.
+Unique Constraint: (userId, bookId)
 
-**Unique Constraint:** (userId, bookId)
+### 2.8 ReadingSession
 
-### 2.9 ReadingSession
+Stores individual reading sessions performed by users.
 
-Stores individual reading sessions.
+| Attribute | Description                               | Constraints               |
+|-----------|-------------------------------------------|---------------------------|
+| sessionId | Unique identifier of the reading session  | Primary Key               |
+| userId    | Identifier of the associated user         | Foreign Key → User.userId |
+| bookId    | Identifier of the associated book         | Foreign Key → Book.bookId |
+| startedAt | Date and time the reading session started | Not Null                  |
+| endedAt   | Date and time the reading session ended   | Nullable                  |
+| wordsRead | Number of words read during the session   | Not Null                  |
 
-| Attribute | Description |
-|---|---|
-| sessionId | Unique session ID |
-| userId | Associated user ID |
-| bookId | Associated book ID |
-| startedAt | Session start time |
-| endedAt | Session end time |
-| durationSeconds | Total session duration |
-| wordsRead | Number of words read during the session |
-| startPosition | Reading position at the beginning of the session |
-| endPosition | Reading position at the end of the session |
+Session duration is calculated using endedAt - startedAt rather than being stored separately.
 
-### 2.10 HabitProgramProgress
+### 2.9 HabitProgramProgress
 
-Stores the overall progress of a user's 21-Day Habit Formation Program.
+Stores the user's current progress in the 21-Day Habit Formation Mode.
 
-| Attribute | Description |
-|---|---|
-| progressId | Unique progress record ID |
-| userId | Associated user ID |
-| currentStage | Current program stage (Initial, Reading, or Normal) |
-| currentDay | Current day within the stage (1–7) |
-| consecutiveMissedDays | Number of consecutive missed days |
-| status | Program status (Active or Completed) |
+| Attribute             | Description                                             | Constraints                       |
+|-----------------------|---------------------------------------------------------|-----------------------------------|
+| progressId            | Unique identifier of the habit program progress record  | Primary Key                       |
+| userId                | Identifier of the associated user                       | Foreign Key → User.userId, Unique |
+| currentStage          | Current program stage (Initial, Reading, Normal)        | Not Null                          |
+| currentDay            | Current day within the stage (1–7)                      | Not Null                          |
+| consecutiveMissedDays | Number of consecutive calendar days the user has missed | Not Null, Default: 0              |
+| status                | Current program status (Active, Completed)              | Not Null                          |
 
-**Relationship:** One user has at most one HabitProgramProgress record.
+### 2.10 DailyActivity
 
-### 2.11 HabitDayRecord
+Stores the user's daily activity and whether the applicable streak condition was fulfilled.
 
-Stores the daily outcome of a user's 21-Day Habit Formation Program.
+| Attribute   | Description                                                      | Constraints               |
+|-------------|------------------------------------------------------------------|---------------------------|
+| activityId  | Unique identifier of the daily activity record                   | Primary Key               |
+| userId      | Identifier of the associated user                                | Foreign Key → User.userId |
+| date        | Calendar date of the recorded activity                           | Not Null                  |
+| isCompleted | Whether the user fulfilled the applicable daily streak condition | Not Null                  |
 
-| Attribute | Description |
-|---|---|
-| recordId | Unique record ID |
-| userId | Associated user ID |
-| date | Calendar date |
-| stage | Program stage associated with the record |
-| dayNumber | Day within the stage (1–7) |
-| status | Daily outcome (Completed or Missed) |
-
-**Constraint:** Each user can have only one HabitDayRecord per calendar date.
-
-**Unique Constraint:** (userId, date)
-
-### 2.12 DailyActivity
-
-Stores daily activity and streak fulfillment information across both Normal Mode and 21-Day Mode.
-
-| Attribute | Description |
-|---|---|
-| activityId | Unique activity record ID |
-| userId | Associated user ID |
-| date | Calendar date |
-| isCompleted | Whether the user fulfilled the daily streak condition |
-
-**Constraint:** Each user can have only one DailyActivity record per calendar date.
-
-**Unique Constraint:** (userId, date)
+Unique Constraint: (userId, date)
 
 ### 2.13 CoinTransaction
 
@@ -291,10 +261,10 @@ Tracks the daily challenges assigned to each user.
 
 Tracks books unlocked by each user.
 
-| Attribute | Description |
-|---|---|
-| userId | Associated user ID |
-| bookId | Associated book ID |
+| Attribute | Description        |
+|-----------|--------------------|
+| userId    | Associated user ID |
+| bookId    | Associated book ID |
 
 **Primary Key:** (userId, bookId)
 
