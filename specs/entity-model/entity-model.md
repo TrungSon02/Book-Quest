@@ -158,105 +158,100 @@ Stores the user's daily activity and whether the applicable streak condition was
 
 Unique Constraint: (userId, date)
 
-### 2.13 CoinTransaction
+### 2.11 CoinTransaction
 
 Stores the history of coins earned and spent by a user.
 
-| Attribute | Description |
-|---|---|
-| transactionId | Unique transaction ID |
-| userId | Associated user ID |
-| description | Description of the transaction |
-| amount | Coin amount (positive for earned, negative for spent) |
-| createdAt | Transaction date and time |
+| Attribute       | Description                                                                       |
+|-----------------|-----------------------------------------------------------------------------------|
+| `transactionId` | Unique identifier for the transaction.                                            |
+| `userId`        | Identifies the user associated with the transaction.                              |
+| `description`   | Describes why the coins were earned or spent.                                     |
+| `amount`        | Number of coins involved. Positive for earned coins and negative for spent coins. |
+| `transactionAt` | Date and time when the transaction occurred.                                      |
 
-### 2.14 AppSkin
+### 2.12 AppSkin
 
-Stores the available application skins in the shop.
+Stores the available app skins that users can purchase and apply.
 
-| Attribute | Description |
-|---|---|
-| skinId | Unique skin ID |
-| name | Skin name |
-| description | Skin description |
-| previewImage | Image used to preview the skin |
-| coinPrice | Purchase price in coins |
+| Attribute         | Description                             |
+|-------------------|-----------------------------------------|
+| `skinId`          | Unique identifier for the skin.         |
+| `skinName`        | Name of the skin.                       |
+| `price`           | Coin price required to unlock the skin. |
+| `previewImageUrl` | Location of the skin's preview image.   |
 
-### 2.15 UserAppSkin
+### 2.13 UserAppSkin
 
-Tracks the skins owned by each user and their currently active skin.
+Stores the app skins owned by users and their active selection.
 
-| Attribute | Description |
-|---|---|
-| userId | Associated user ID |
-| skinId | Associated skin ID |
-| isActive | Whether the skin is currently applied |
+| Attribute  | Description                                                   |
+|------------|---------------------------------------------------------------|
+| `userId`   | Identifies the user who owns the skin.                        |
+| `skinId`   | Identifies the owned skin.                                    |
+| `isActive` | Indicates whether this skin is currently applied by the user. |
 
-**Primary Key:** (userId, skinId)
+**Primary Key:** Composite key (`userId`, `skinId`).
 
-### 2.16 StreakSaver
+### 2.14 UserStreakSaver
 
-Stores information about the Streak Saver item available in the shop.
+Stores the number of Streak Savers owned by each user.
 
-| Attribute | Description |
-|---|---|
-| streakSaverId | Unique item ID |
-| name | Item name |
-| description | Item description |
-| coinPrice | Purchase price in coins (currently 100) |
+| Attribute  | Description                                          |
+|------------|------------------------------------------------------|
+| `userId`   | Identifies the user who owns the Streak Savers.      |
+| `quantity` | Number of Streak Savers currently owned by the user. |
 
-### 2.17 UserStreakSaver
+**Primary Key:** `userId`.
 
-Tracks the quantity of Streak Savers owned by each user.
+### 2.15 Achievement
 
-| Attribute | Description |
-|---|---|
-| userId | Associated user ID |
-| quantity | Number of available Streak Savers |
+Stores the available achievements that users can unlock.
 
-### 2.18 Achievement
+| Attribute         | Description                                                           |
+|-------------------|-----------------------------------------------------------------------|
+| `achievementId`   | Unique identifier for the achievement.                                |
+| `achievementName` | Name of the achievement.                                              |
+| `description`     | Explains what the user needs to accomplish to unlock the achievement. |
+| `requirement`     | Defines the condition required to unlock the achievement.             |
+| `rewardCoins`     | Number of coins awarded when the achievement is unlocked.             |
 
-Stores the available achievements in the application.
+### 2.16 UserAchievement
 
-| Attribute | Description |
-|---|---|
-| achievementId | Unique achievement ID |
-| name | Achievement name |
-| description | Description of how the achievement is earned |
-| coinReward | Number of coins awarded |
+Tracks which achievements each user has unlocked.
 
-### 2.19 UserAchievement
+| Attribute       | Description                                       |
+|-----------------|---------------------------------------------------|
+| `userId`        | Identifies the user who unlocked the achievement. |
+| `achievementId` | Identifies the unlocked achievement.              |
+| `unlockedAt`    | Date and time when the achievement was unlocked.  |
 
-Tracks the achievements earned by each user.
+**Primary Key:** Composite key (`userId`, `achievementId`).
 
-| Attribute | Description |
-|---|---|
-| userId | Associated user ID |
-| achievementId | Associated achievement ID |
-| unlockedAt | Date and time the achievement was unlocked |
+### 2.17 DailyChallenge
 
-### 2.20 DailyChallenge
+Stores the available daily challenges that users can complete.
 
-Stores the available daily challenges.
+| Attribute       | Description                                                   |
+|-----------------|---------------------------------------------------------------|
+| `challengeId`   | Unique identifier for the challenge.                          |
+| `challengeName` | Name of the challenge.                                        |
+| `description`   | Explains what the user needs to do to complete the challenge. |
+| `requirement`   | Defines the condition required to complete the challenge.     |
+| `rewardCoins`   | Number of coins awarded upon completion.                      |
 
-| Attribute | Description |
-|---|---|
-| challengeId | Unique challenge ID |
-| name | Challenge name |
-| description | Description of the challenge |
-| coinReward | Number of coins awarded |
+### 2.18 UserDailyChallenge
 
-### 2.21 UserDailyChallenge
+Tracks the daily challenges assigned to users and their completion status.
 
-Tracks the daily challenges assigned to each user.
+| Attribute      | Description                                             |
+|----------------|---------------------------------------------------------|
+| `userId`       | Identifies the user assigned to the challenge.          |
+| `challengeId`  | Identifies the assigned challenge.                      |
+| `assignedDate` | Calendar date on which the challenge was assigned.      |
+| `isCompleted`  | Indicates whether the user has completed the challenge. |
 
-| Attribute | Description |
-|---|---|
-| userId | Associated user ID |
-| challengeId | Associated challenge ID |
-| date | Date the challenge was assigned |
-| isCompleted | Whether the challenge was completed |
-
+**Primary Key:** Composite key (`userId`, `challengeId`, `assignedDate`).
 ### 2.22 UserBook
 
 Tracks books unlocked by each user.
@@ -278,19 +273,17 @@ Tracks books unlocked by each user.
 | Book - ReadingProgress | 1:N | A book can have reading progress records from multiple users. |
 | User - ReadingSession | 1:N | A user can have multiple reading sessions. |
 | Book - ReadingSession | 1:N | A book can appear in multiple reading sessions. |
-| Book - Chapter | 1:N | A book contains multiple chapters. |
 | Book - BookFile | 1:N | A book can have multiple associated files. |
 | Book - Genre | M:N | A book can belong to multiple genres, and a genre can belong to multiple books. |
 | User - Genre | M:N | A user can select multiple preferred genres. |
 | User - HabitProgramProgress | 1:0..1 | A user has at most one habit program progress record. |
-| User - HabitDayRecord | 1:N | A user can have multiple daily habit records. |
 | User - DailyActivity | 1:N | A user can have multiple daily activity records. |
 | User - CoinTransaction | 1:N | A user can have multiple coin transactions. |
 | User - AppSkin | M:N | A user can own multiple skins, and a skin can be owned by multiple users. |
-| User - StreakSaver | 1:1 | A user has one record tracking their available Streak Saver quantity. |
+| User - UserStreakSaver | 1:1 | Each user has one record tracking their available Streak Saver quantity. |
 | User - Achievement | M:N | A user can earn multiple achievements, and an achievement can be earned by multiple users. |
 | User - DailyChallenge | M:N | A user can participate in multiple daily challenges, and a challenge can be assigned to multiple users. |
-| User - Book | M:N | A user can unlock multiple books, and a book can be unlocked by multiple users. |
+| User - Book | M:N | A user can unlock multiple books, and a book can be unlocked by multiple users. This relationship is reserved for potential future cloud storage functionality. |
 
 The many-to-many relationships are implemented through junction entities:
 
@@ -300,45 +293,3 @@ The many-to-many relationships are implemented through junction entities:
 - UserAchievement
 - UserDailyChallenge
 - UserBook
-
----
-
-## 4. Design Notes
-
-### 4.1 Reading Progress and Reading Sessions
-
-ReadingProgress and ReadingSession serve different purposes:
-
-- ReadingProgress stores the latest saved reading position for each user and book.
-- ReadingSession stores individual reading sessions and their statistics.
-
-ReadingProgress is updated as the user reads, while ReadingSession creates a separate record for each session.
-
-### 4.2 HabitDayRecord and DailyActivity
-
-These entities serve different purposes:
-
-- HabitDayRecord tracks daily outcomes within the 21-Day Habit Formation Program.
-- DailyActivity tracks whether the user fulfilled the daily streak condition across both Normal Mode and 21-Day Mode.
-
-### 4.3 Reading Statistics
-
-A separate ReadingStatistics entity is not required for now.
-
-Statistics such as total words read, total reading time, session count, longest session, and average reading time can be calculated from existing records, particularly ReadingSession.
-
-### 4.4 AI-Generated Quiz Questions
-
-AI-generated quiz questions and answers are not included in the Entity Model because they are generated dynamically while the user reads and are not persisted in the database.
-
-### 4.5 Future Refinement
-
-Some entities have intentionally limited attributes because their requirements have not been fully finalized.
-
-These include:
-
-- Achievement and UserAchievement
-- DailyChallenge and UserDailyChallenge
-- StreakSaver and UserStreakSaver
-
-Their detailed business rules and additional attributes can be defined in future development sprints.
