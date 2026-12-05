@@ -9,12 +9,11 @@ import uuid
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from threading import BoundedSemaphore
 
-from demo import (XINGCHI_CLI_MODEL, call_xingchi_cli, check_quiz, check_selection,
-                  parse_result, prepare_passage)
 from fosta_api import FostaError, FostaOptions, add_fosta_options, complete
+from quiz_validation import check_quiz, check_selection, parse_result, prepare_passage
+from xingchi_cli import XINGCHI_CLI_MODEL, call_xingchi_cli
 
 ROOT = Path(__file__).resolve().parent
 SELECT = (ROOT / "prompts/select_en.txt").read_text(encoding="utf-8-sig")
@@ -24,31 +23,28 @@ AVAILABLE = BoundedSemaphore(1)
 
 def generate(passage, fosta_key=None, fosta_options=FostaOptions(service_tier="fast")):
     paragraphs, numbered = prepare_passage(passage, max_units=len(passage.split()))
-    with TemporaryDirectory() as directory:
-        folder = Path(directory)
 
-        def call(prompt, stage):
-            if fosta_key:
-                started = time.monotonic()
-                tier = "unreported"
-                try:
-                    content, tier = complete(prompt, fosta_key, fosta_options)
-                finally:
-                    print(f"FOSTA {stage}: requested={fosta_options.service_tier} reported={tier}"
-                          f" seconds={time.monotonic() - started:.2f}", flush=True)
-                return parse_result(content)
-            result, _ = call_xingchi_cli(XINGCHI_CLI_MODEL, prompt, folder, stage, 120)
-            return result
+    def call(prompt, stage):
+        if not fosta_key:
+            return call_xingchi_cli(XINGCHI_CLI_MODEL, prompt, stage, 120)
+        started = time.monotonic()
+        tier = "unreported"
+        try:
+            content, tier = complete(prompt, fosta_key, fosta_options)
+        finally:
+            print(f"FOSTA {stage}: requested={fosta_options.service_tier} reported={tier}"
+                  f" seconds={time.monotonic() - started:.2f}", flush=True)
+        return parse_result(content)
 
-        prompt = SELECT.replace("{{PASSAGE}}", numbered)
-        selected = call(prompt, "select")
-        check_selection(selected, paragraphs)
-        if len(selected["evidence"]["quote"].split()) > 45:
-            raise ValueError("Selected quotation exceeds the prompt limit.")
-        prefix, _, suffix = GENERATE.partition("{{SELECTION}}")
-        prompt = prefix + json.dumps(selected, ensure_ascii=False) + suffix.replace("{{PASSAGE}}", numbered)
-        quiz = call(prompt, "generate")
-        check_quiz(quiz, selected, paragraphs)
+    prompt = SELECT.replace("{{PASSAGE}}", numbered)
+    selected = call(prompt, "select")
+    check_selection(selected, paragraphs)
+    if len(selected["evidence"]["quote"].split()) > 45:
+        raise ValueError("Selected quotation exceeds the prompt limit.")
+    prefix, _, suffix = GENERATE.partition("{{SELECTION}}")
+    prompt = prefix + json.dumps(selected, ensure_ascii=False) + suffix.replace("{{PASSAGE}}", numbered)
+    quiz = call(prompt, "generate")
+    check_quiz(quiz, selected, paragraphs)
     return {"questionId": str(uuid.uuid4()), "question": quiz["question"], "options": quiz["options"],
             "correctIndex": quiz["correct_index"], "explanation": quiz["explanation"]}
 

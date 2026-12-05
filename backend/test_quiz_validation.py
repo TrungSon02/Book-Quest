@@ -2,12 +2,12 @@
 import copy
 import unittest
 
-import demo
+import quiz_validation
 
 
-class DemoTests(unittest.TestCase):
+class QuizValidationTests(unittest.TestCase):
     def setUp(self):
-        self.paragraphs, self.numbered = demo.prepare_passage(
+        self.paragraphs, self.numbered = quiz_validation.prepare_passage(
             "Anh gánh tre\r\nvề nhà.\r\n\r\nBụt giúp anh vì anh thật thà.")
         self.selected = {"question": "Vì sao Bụt giúp anh?", "answer_span": "anh thật thà",
                          "evidence": {"paragraph": 2, "quote": "Bụt giúp anh vì anh thật thà."}}
@@ -22,42 +22,42 @@ class DemoTests(unittest.TestCase):
         self.assertIn("[2] Bụt", self.numbered)
 
     def test_chunk_keeps_original_location(self):
-        paragraphs, _ = demo.prepare_passage("một hai\n\nba bốn\n\nnăm sáu", start=2, max_units=2)
+        paragraphs, _ = quiz_validation.prepare_passage("một hai\n\nba bốn\n\nnăm sáu", start=2, max_units=2)
         self.assertEqual(paragraphs, [{"id": 1, "source_paragraph": 2, "text": "ba bốn"}])
         with self.assertRaises(ValueError):
-            demo.prepare_passage("một hai ba", max_units=2)
+            quiz_validation.prepare_passage("một hai ba", max_units=2)
 
     def test_valid_contract(self):
-        demo.check_selection(self.selected, self.paragraphs)
-        demo.check_quiz(self.quiz, self.selected, self.paragraphs)
+        quiz_validation.check_selection(self.selected, self.paragraphs)
+        quiz_validation.check_quiz(self.quiz, self.selected, self.paragraphs)
 
     def test_wrong_paragraph_and_invented_quote_rejected(self):
         for evidence in ({"paragraph": 1, "quote": self.selected["evidence"]["quote"]},
                          {"paragraph": 2, "quote": "Bụt giúp anh vì anh giàu."},
                          {"paragraph": True, "quote": "Anh"}):
             with self.assertRaises(ValueError):
-                demo.check_evidence(evidence, self.paragraphs)
+                quiz_validation.check_evidence(evidence, self.paragraphs)
 
     def test_answer_drift_rejected(self):
         self.quiz["options"][0] = "anh khóc nhiều"
         with self.assertRaises(ValueError):
-            demo.check_quiz(self.quiz, self.selected, self.paragraphs)
+            quiz_validation.check_quiz(self.quiz, self.selected, self.paragraphs)
 
     def test_duplicate_options_and_boolean_index_rejected(self):
         for change in ({"options": ["anh thật thà", "Anh thật thà", "c", "d"]},
                        {"correct_index": True}):
             with self.assertRaises(ValueError):
-                demo.check_quiz(dict(self.quiz, **change), self.selected, self.paragraphs)
+                quiz_validation.check_quiz(dict(self.quiz, **change), self.selected, self.paragraphs)
 
     def test_abstention_or_partial_json_rejected(self):
         for content in ("INSUFFICIENT_PASSAGE", '{"question":', "", "[]"):
             with self.assertRaises(ValueError):
-                demo.parse_result(content)
+                quiz_validation.parse_result(content)
 
     def test_changed_evidence_rejected_even_when_verbatim(self):
         self.quiz["evidence"]["quote"] = "anh thật thà"
         with self.assertRaises(ValueError):
-            demo.check_quiz(self.quiz, self.selected, self.paragraphs)
+            quiz_validation.check_quiz(self.quiz, self.selected, self.paragraphs)
 
 
 if __name__ == "__main__":

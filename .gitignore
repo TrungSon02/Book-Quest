@@ -1,4 +1,6 @@
 *.iml
+*.apk
+__pycache__/
 .gradle
 /local.properties
 /.idea/caches

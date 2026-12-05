@@ -7,9 +7,7 @@ import re
 import time
 from dataclasses import dataclass
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, build_opener
-
-from demo import NoRedirect
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 FOSTA_BASE_URL = "https://codex.fosta.app/v1"
 FOSTA_MODEL = "gpt-6.2-sol"
@@ -32,6 +30,11 @@ class FostaOptions:
 
 class FostaError(Exception):
     pass
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
 
 
 def http_error_detail(error: HTTPError, api_key: str) -> str:
