@@ -11,6 +11,8 @@ android {
     }
 
     defaultConfig {
+        val endpoint = providers.gradleProperty("bookQuestQuizUrl").orElse("https://quiz.mulnezt.id.vn").get()
+        buildConfigField("String", "QUIZ_BASE_URL", "\"" + endpoint.trimEnd('/') + "\"")
         applicationId = "com.example.bookquest"
         minSdk = 24
         targetSdk = 37
@@ -32,11 +34,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 }
 
 dependencies {
+    implementation("org.jsoup:jsoup:1.18.3")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
