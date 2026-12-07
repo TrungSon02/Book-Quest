@@ -18,7 +18,10 @@ import data.entity.UserBookCrossRef
 import data.entity.UserEntity
 import data.entity.UserGenreCrossRef
 import data.entity.UserLibraryEntity
+import data.entity.CoinTransactionEntity
+import data.entity.DailyActivityEntity
 import data.dao.PreferenceDao
+import data.dao.RewardDao
 
 @Database(
     entities = [
@@ -32,9 +35,11 @@ import data.dao.PreferenceDao
         UserBookCrossRef::class,
         UserLibraryEntity::class,
         ReadingSessionEntity::class,
-        ReadingProgressEntity::class
+        ReadingProgressEntity::class,
+        CoinTransactionEntity::class,
+        DailyActivityEntity::class
     ],
-    version = 4,
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -42,6 +47,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
     abstract fun readingDao(): ReadingDao
     abstract fun preferenceDao(): PreferenceDao
+    abstract fun rewardDao(): RewardDao
 
     companion object {
         @Volatile private var instance: AppDatabase? = null

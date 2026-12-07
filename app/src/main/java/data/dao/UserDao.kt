@@ -39,20 +39,6 @@ interface UserDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM users WHERE LOWER(username) = LOWER(:username))")
     suspend fun isUsernameTaken(username: String): Boolean
-
-    @Query("UPDATE users SET coin_balance = coin_balance + :delta WHERE user_id = :userId")
-    suspend fun updateCoinBalance(userId: Long, delta: Int)
-
-    @Query(
-        """
-        UPDATE users
-        SET current_reading_streak = :streak,
-            last_day_streak_claimed = :claimedDate
-        WHERE user_id = :userId
-        """
-    )
-    suspend fun updateReadingStreak(userId: Long, streak: Int, claimedDate: String?)
-
     @Query("UPDATE users SET habit_21d_enabled = :enabled WHERE user_id = :userId")
     suspend fun setHabit21dEnabled(userId: Long, enabled: Boolean)
 

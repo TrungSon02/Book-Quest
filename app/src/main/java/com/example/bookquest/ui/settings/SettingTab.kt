@@ -37,6 +37,7 @@ fun SettingTab(
         }
     } else {
         SettingRoute(
+            userId = userId,
             account = AccountState(
                 coinBalance = currentUser.coinBalance,
                 username = currentUser.username,

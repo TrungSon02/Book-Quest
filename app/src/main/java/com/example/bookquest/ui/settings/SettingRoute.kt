@@ -41,6 +41,7 @@ private enum class SettingDestination {
 
 @Composable
 fun SettingRoute(
+    userId: Long,
     account: AccountState,
     actions: AccountActions,
     onEditPreferences: () -> Unit,
@@ -100,8 +101,8 @@ fun SettingRoute(
                 title = "Shop",
                 onBack = { destination = SettingDestination.Main }
             )
-            SettingDestination.CoinHistory -> PlaceholderPage(
-                title = "Coin transaction history",
+            SettingDestination.CoinHistory -> CoinHistoryPage(
+                userId = userId,
                 onBack = { destination = SettingDestination.Main }
             )
             SettingDestination.Reminders -> PlaceholderPage(

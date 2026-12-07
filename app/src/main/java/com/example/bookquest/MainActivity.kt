@@ -1,46 +1,40 @@
 package com.example.bookquest
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import com.example.bookquest.ui.home.HomePage
-import androidx.compose.ui.unit.dp
-import com.example.bookquest.ui.auth.AuthRoute
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.bookquest.ui.PreferencePage
+import com.example.bookquest.ui.auth.AuthRoute
+import com.example.bookquest.ui.home.HomePage
 import com.example.bookquest.ui.reading.ReadingBookRoute
+import com.example.bookquest.ui.rewards.RewardBannerHost
+import com.example.bookquest.ui.rewards.RewardViewModel
 import com.example.bookquest.ui.settings.SettingTab
 import com.example.bookquest.ui.theme.BookQuestTheme
 import data.AppDatabase
+import kotlinx.coroutines.CancellationException
 
 @Composable
 fun BookQuestApp() {
@@ -52,6 +46,9 @@ fun BookQuestApp() {
     var pendingNotice by rememberSaveable { mutableStateOf<String?>(null) }
 
     val currentUserId = authenticatedUserId
+    // One shared instance: it pays the rewards, and the banner shows their messages
+    val rewardViewModel: RewardViewModel = viewModel()
+
     if (currentUserId == null) {
         AuthRoute(
             onAuthenticated = { user, isNewUser ->
@@ -64,6 +61,18 @@ fun BookQuestApp() {
             }
         )
         return
+    }
+    val context = LocalContext.current
+
+    // When the user logs in, a missed day ends their streak
+    LaunchedEffect(currentUserId) {
+        try {
+            AppDatabase.get(context).rewardDao().refreshStreak(currentUserId)
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+
+            Log.e("BookQuestApp", "Could not refresh the reading streak", error)
+        }
     }
 
     if (needsPreferences) {
@@ -94,7 +103,10 @@ fun BookQuestApp() {
         ReadingBookRoute(
             bookId = activeBookId,
             userId = currentUserId,
-            onBackClick = { selectedBookId = null }
+            onBackClick = { selectedBookId = null },
+            onQuizAnswered = { _, correct ->
+                rewardViewModel.onQuestionAnswered(currentUserId, correct)
+            }
         )
         return
     }
@@ -125,6 +137,7 @@ fun BookQuestApp() {
                 userId = currentUserId,
                 onEditPreferences = { editingPreferences = true },
                 onSignOut = {
+                    rewardViewModel.clear()
                     authenticatedUserId = null
                     needsPreferences = false
                     editingPreferences = false
@@ -140,65 +153,16 @@ fun BookQuestApp() {
     }
 }
 
-@Composable
-private fun AccountTab(
-    userId: Long,
-    onLogout: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    val userDao = remember { AppDatabase.get(context).userDao() }
-    val user by remember(userId) { userDao.observeUserById(userId) }.collectAsState(initial = null)
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Text(
-            text = "Account",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = user?.username ?: "Loading...",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = user?.email.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text("English Level: ${user?.englishLevel ?: "-"}")
-                Text("Coins: ${user?.coinBalance ?: 0}")
-                Text("Reading Streak: ${user?.currentReadingStreak ?: 0} days")
-                Text("21-Day Habit Mode: ${if (user?.habit21dEnabled == true) "Enabled" else "Off"}")
-            }
-        }
-        Button(
-            onClick = onLogout,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Log out")
-        }
-    }
-}
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             BookQuestTheme {
-                BookQuestApp()
+                Box(modifier = Modifier.fillMaxSize()) {
+                    BookQuestApp()
+                    RewardBannerHost()
+                }
             }
         }
     }

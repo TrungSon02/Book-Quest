@@ -10,12 +10,12 @@ Define how users qualify for a reading streak and how consecutive qualifying day
 
 A user maintains their reading streak by completing the daily requirement for their current mode or stage:
 
-| Mode / Stage | Daily Requirement |
-|---|---|
-| Normal Mode | Correctly answer at least one comprehension question. |
-| 21-Day Habit Formation – Initial Stage | Open the application. |
-| 21-Day Habit Formation – Reading Stage | Read at least 200 words. |
-| 21-Day Habit Formation – Normal Stage | Correctly answer at least one comprehension question. |
+| Mode / Stage                           | Daily Requirement                                     |
+|----------------------------------------|-------------------------------------------------------|
+| Normal Mode                            | Correctly answer at least one comprehension question. |
+| 21-Day Habit Formation – Initial Stage | Open the application.                                 |
+| 21-Day Habit Formation – Reading Stage | Read at least 200 words.                              |
+| 21-Day Habit Formation – Normal Stage  | Correctly answer at least one comprehension question. |
 
 ### 2. Streak Calculation
 

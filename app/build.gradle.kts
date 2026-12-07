@@ -14,7 +14,7 @@ android {
         val endpoint = providers.gradleProperty("bookQuestQuizUrl").orElse("https://quiz.mulnezt.id.vn").get()
         buildConfigField("String", "QUIZ_BASE_URL", "\"" + endpoint.trimEnd('/') + "\"")
         applicationId = "com.example.bookquest"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"

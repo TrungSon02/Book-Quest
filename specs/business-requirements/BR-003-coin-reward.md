@@ -2,12 +2,12 @@
 
 ## 1. Overview
 
-| Field | Description |
-|---|---|
-| Business Requirement ID | BR-003 |
+| Field                     | Description       |
+|---------------------------|-------------------|
+| Business Requirement ID   | BR-003            |
 | Business Requirement Name | Coin Reward Rules |
-| Priority | High |
-| Scope | All users |
+| Priority                  | High              |
+| Scope                     | All users         |
 
 ## 2. Description
 
