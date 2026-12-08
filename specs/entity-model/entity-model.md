@@ -37,17 +37,18 @@ Stores user account information, reading preferences, and current account statis
 
 Stores information about books available in the Book Quest library.
 
-| Attribute       | Description                                             | Constraints |
-|-----------------|---------------------------------------------------------|-------------|
-| bookId          | Unique identifier of the book                           | Primary Key |
-| title           | Book title                                              | Not Null    |
-| authorName      | Name of the book's author                               | Not Null    |
-| description     | Description or summary of the book                      | Nullable    |
-| englishLevel    | English proficiency level required for the book (A1–C2) | Not Null    |
-| wordCount       | Total number of words in the book                       | Not Null    |
-| coverImageUrl   | Location of the book's cover image                      | Nullable    |
-| publicationDate | Original publication date of the book                   | Nullable    |
-| createdAt       | Date and time the book record was created               | Not Null    |
+| Attribute       | Description                                             | Constraints         |
+|-----------------|---------------------------------------------------------|---------------------|
+| bookId          | Unique identifier of the book                           | Primary Key         |
+| title           | Book title                                              | Not Null            |
+| authorName      | Name of the book's author                               | Not Null            |
+| description     | Description or summary of the book                      | Nullable            |
+| englishLevel    | English proficiency level required for the book (A1–C2) | Not Null            |
+| wordCount       | Total number of words in the book                       | Not Null            |
+| coverImageUrl   | Location of the book's cover image                      | Nullable            |
+| publicationDate | Original publication date of the book                   | Nullable            |
+| createdAt       | Date and time the book record was created               | Not Null            |
+| price           | Number of coins required to unlock the book             | Not Null, Default 0 |
 
 ### 2.3 Genre
 
