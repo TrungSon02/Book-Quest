@@ -83,6 +83,7 @@ import data.AppDatabase
 import kotlin.math.roundToInt
 import android.util.Log
 import androidx.lifecycle.viewmodel.compose.viewModel
+import data.ReadingProgressCalculator
 import kotlinx.coroutines.CancellationException
 
 private enum class ActiveDialog { None, PageQuestion, ChapterQuiz }
@@ -304,8 +305,8 @@ fun ReadingBookRoute(
                 session = quizModel.session,
                 onQuizAnswered = onQuizAnswered,
                 initialPosition = currentPosition.position,
-                onProgressChanged = { position ->
-                    readingViewModel.saveProgress(userId, bookId, position)
+                onProgressChanged = { position, percent ->
+                    readingViewModel.saveProgress(userId, bookId, position, percent)
                 }
             )
         }
@@ -331,7 +332,7 @@ internal fun ReaderContent(
     session: ReadingQuizSession,
     onQuizAnswered: (String, Boolean) -> Unit,
     initialPosition: ReadingPosition? = null,
-    onProgressChanged: (ReadingPosition) -> Unit = {}
+    onProgressChanged: (ReadingPosition, Double) -> Unit = { _, _ -> }
 ) {
     var chapterIndex by rememberSaveable { mutableIntStateOf(initialPosition?.chapterIndex ?: 0) }
     var pageIndex by rememberSaveable { mutableIntStateOf(initialPosition?.pageIndex ?: 0) }
@@ -353,6 +354,11 @@ internal fun ReaderContent(
 
     val fullChapterText = remember(safeChapterIndex, chapter.pages) {
         chapter.pages.joinToString("\n\n").trim()
+    }
+
+    // How many characters each chapter has, counted on the same text the page offsets use
+    val chapterLengths = remember(book) {
+        book.chapters.map { bookChapter -> bookChapter.pages.joinToString("\n\n").trim().length }
     }
 
     val readingTextStyle = MaterialTheme.typography.bodyLarge.copy(
@@ -379,6 +385,17 @@ internal fun ReaderContent(
     var layoutReady by remember(safeChapterIndex) { mutableStateOf(false) }
     val totalPages = dynamicPages.size.coerceAtLeast(1)
     val safePageIndex = pageIndex.coerceIn(0, totalPages - 1)
+    // How much of the whole book has been read, up to the END of the current page.
+    // On the last page of the last chapter we count everything, so it reaches exactly 100%.
+    val currentPageEnd = dynamicPages.getOrNull(safePageIndex)?.endCharOffset ?: 0
+    val onLastPageOfBook =
+        safeChapterIndex == book.chapters.lastIndex && safePageIndex == totalPages - 1
+
+    val progressPercent = ReadingProgressCalculator.percent(
+        chapterLengths = chapterLengths,
+        chapterIndex = safeChapterIndex,
+        readUpTo = if (onLastPageOfBook) Int.MAX_VALUE else currentPageEnd
+    )
     // The position we would save right now
     val currentPosition = ReadingPosition(
         chapterIndex = safeChapterIndex,
@@ -397,13 +414,13 @@ internal fun ReaderContent(
         if (!layoutReady || currentPosition == lastSavedPosition) return@LaunchedEffect
 
         delay(500)
-        onProgressChanged(currentPosition)
+        onProgressChanged(currentPosition, progressPercent)
         lastSavedPosition = currentPosition
     }
 
     // Back to Home: save the latest position right away, then leave
     val handleBack = {
-        if (layoutReady) onProgressChanged(currentPosition)
+        if (layoutReady) onProgressChanged(currentPosition, progressPercent)
         onBackClick()
     }
     BackHandler(onBack = handleBack)

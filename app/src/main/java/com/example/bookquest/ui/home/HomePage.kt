@@ -66,6 +66,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Button
 import androidx.compose.material3.TextButton
 import data.entity.ReadingProgressWithBook
+import kotlin.math.roundToInt
 
 private val motivationQuotes = listOf(
     "A book is a gift you can open again and again",
@@ -96,6 +97,10 @@ fun HomePage(
         factory = remember(context, userId) { ContinueReadingViewModel.factory(context, userId) }
     )
     val continueItems by continueViewModel.items.collectAsState()
+    // The saved progress of every book the user has opened, by book id
+    val progressByBook = continueItems.associate { item ->
+        item.progress.bookId to badgePercent(item.progress.progressPercent)
+    }
     val removeError by continueViewModel.removeError.collectAsState()
 
     val query by viewModel.query.collectAsState()
@@ -233,7 +238,7 @@ fun HomePage(
                     engLevel = book.level,
                     description = book.description,
                     genres = genreNames,
-                    progress = 0,
+                    progress = book.id?.let { id -> progressByBook[id] } ?: 0,
                     onClick = { book.id?.let(onBookClick) }
                 )
             }
@@ -269,6 +274,14 @@ private fun FilterDropdownChip(
             }
         }
     }
+}
+
+// The number shown on the badge. 0 means "no badge".
+// A book that was started always shows at least 1%.
+private fun badgePercent(progressPercent: Double): Int {
+    if (progressPercent <= 0.0) return 0
+
+    return progressPercent.roundToInt().coerceAtLeast(1)
 }
 
 @Composable
@@ -534,6 +547,10 @@ private fun ContinueBookCard(
                         .aspectRatio(2f / 3f)
                         .clip(RoundedCornerShape(12.dp))
                 )
+                val shownPercent = badgePercent(progress.progressPercent)
+                if (shownPercent != 0) {
+                    ImageBadge("$shownPercent%", Modifier.align(Alignment.BottomStart))
+                }
                 ImageBadge(book.level, Modifier.align(Alignment.BottomEnd))
                 // Small round X on the top-right of the cover
                 Box(

@@ -21,7 +21,7 @@ class ReadingViewModel(application: Application) : AndroidViewModel(application)
 
     private val readingDao = AppDatabase.get(application).readingDao()
 
-    fun saveProgress(userId: Long, bookId: Long, position: ReadingPosition) {
+    fun saveProgress(userId: Long, bookId: Long, position: ReadingPosition, progressPercent: Double) {
         viewModelScope.launch {
             try {
                 readingDao.saveReadingProgress(
@@ -31,7 +31,8 @@ class ReadingViewModel(application: Application) : AndroidViewModel(application)
                         chapterIndex = position.chapterIndex,
                         pageIndex = position.pageIndex,
                         charOffset = position.charOffset,
-                        textScalePercent = position.textScalePercent
+                        textScalePercent = position.textScalePercent,
+                        progressPercent = progressPercent.coerceIn(0.0, 100.0)
                     )
                 )
             } catch (error: Exception) {
