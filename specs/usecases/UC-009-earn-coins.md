@@ -1,14 +1,15 @@
+
 # UC-009: Earn Coins
 
 ## 1. Overview
 
-| Field | Description |
-|---|---|
-| Use Case ID | UC-009 |
-| Use Case Name | Earn Coins |
-| Primary Actor | User |
-| Goal | Allow users to earn coins by completing eligible activities. |
-| Priority | High |
+| Field         | Description                                                  |
+|---------------|--------------------------------------------------------------|
+| Use Case ID   | UC-009                                                       |
+| Use Case Name | Earn Coins                                                   |
+| Primary Actor | User                                                         |
+| Goal          | Allow users to earn coins by completing eligible activities. |
+| Priority      | High                                                         |
 
 ## 2. Preconditions
 

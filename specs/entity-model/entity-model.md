@@ -204,31 +204,7 @@ Stores the number of Streak Savers owned by each user.
 
 **Primary Key:** `userId`.
 
-### 2.15 Achievement
-
-Stores the available achievements that users can unlock.
-
-| Attribute         | Description                                                           |
-|-------------------|-----------------------------------------------------------------------|
-| `achievementId`   | Unique identifier for the achievement.                                |
-| `achievementName` | Name of the achievement.                                              |
-| `description`     | Explains what the user needs to accomplish to unlock the achievement. |
-| `requirement`     | Defines the condition required to unlock the achievement.             |
-| `rewardCoins`     | Number of coins awarded when the achievement is unlocked.             |
-
-### 2.16 UserAchievement
-
-Tracks which achievements each user has unlocked.
-
-| Attribute       | Description                                       |
-|-----------------|---------------------------------------------------|
-| `userId`        | Identifies the user who unlocked the achievement. |
-| `achievementId` | Identifies the unlocked achievement.              |
-| `unlockedAt`    | Date and time when the achievement was unlocked.  |
-
-**Primary Key:** Composite key (`userId`, `achievementId`).
-
-### 2.17 DailyChallenge
+### 2.15 DailyChallenge
 
 Stores the available daily challenges that users can complete.
 
@@ -237,22 +213,32 @@ Stores the available daily challenges that users can complete.
 | `challengeId`   | Unique identifier for the challenge.                          |
 | `challengeName` | Name of the challenge.                                        |
 | `description`   | Explains what the user needs to do to complete the challenge. |
-| `requirement`   | Defines the condition required to complete the challenge.     |
+| `requirement`   | Numeric target required to complete the challenge.            |
 | `rewardCoins`   | Number of coins awarded upon completion.                      |
 
-### 2.18 UserDailyChallenge
+The requirement value depends on the challenge type. For example:
+- Answer 3 Questions Correctly: 3
+- Continue Reading: 1
+- Complete a 15-Minute Reading Session: 900 (seconds)
+- Read at Least 500 Words: 500
 
-Tracks the daily challenges assigned to users and their completion status.
+### 2.16 UserDailyChallenge
 
-| Attribute      | Description                                             |
-|----------------|---------------------------------------------------------|
-| `userId`       | Identifies the user assigned to the challenge.          |
-| `challengeId`  | Identifies the assigned challenge.                      |
-| `assignedDate` | Calendar date on which the challenge was assigned.      |
-| `isCompleted`  | Indicates whether the user has completed the challenge. |
+Tracks the daily challenges assigned to users, their current progress, and completion status.
+
+| Attribute      | Description                                              |
+|----------------|----------------------------------------------------------|
+| `userId`       | Identifies the user assigned to the challenge.           |
+| `challengeId`  | Identifies the assigned challenge.                       |
+| `assignedDate` | Calendar date on which the challenge was assigned.       |
+| `progress`     | User's current progress toward completing the challenge. |
+| `isCompleted`  | Indicates whether the user has completed the challenge.  |
 
 **Primary Key:** Composite key (`userId`, `challengeId`, `assignedDate`).
-### 2.22 UserBook
+
+The progress value uses the same unit as the corresponding challenge requirement.
+
+### 2.17 UserBook
 
 Tracks books unlocked by each user.
 
@@ -267,29 +253,27 @@ Tracks books unlocked by each user.
 
 ## 3. Entity Relationships
 
-| Relationship | Cardinality | Description |
-|---|---|---|
-| User - ReadingProgress | 1:N | A user can have reading progress records for multiple books. |
-| Book - ReadingProgress | 1:N | A book can have reading progress records from multiple users. |
-| User - ReadingSession | 1:N | A user can have multiple reading sessions. |
-| Book - ReadingSession | 1:N | A book can appear in multiple reading sessions. |
-| Book - BookFile | 1:N | A book can have multiple associated files. |
-| Book - Genre | M:N | A book can belong to multiple genres, and a genre can belong to multiple books. |
-| User - Genre | M:N | A user can select multiple preferred genres. |
-| User - HabitProgramProgress | 1:0..1 | A user has at most one habit program progress record. |
-| User - DailyActivity | 1:N | A user can have multiple daily activity records. |
-| User - CoinTransaction | 1:N | A user can have multiple coin transactions. |
-| User - AppSkin | M:N | A user can own multiple skins, and a skin can be owned by multiple users. |
-| User - UserStreakSaver | 1:1 | Each user has one record tracking their available Streak Saver quantity. |
-| User - Achievement | M:N | A user can earn multiple achievements, and an achievement can be earned by multiple users. |
-| User - DailyChallenge | M:N | A user can participate in multiple daily challenges, and a challenge can be assigned to multiple users. |
-| User - Book | M:N | A user can unlock multiple books, and a book can be unlocked by multiple users. This relationship is reserved for potential future cloud storage functionality. |
+| Relationship                | Cardinality | Description                                                                                                                                                     |
+|-----------------------------|-------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| User - ReadingProgress      | 1:N         | A user can have reading progress records for multiple books.                                                                                                    |
+| Book - ReadingProgress      | 1:N         | A book can have reading progress records from multiple users.                                                                                                   |
+| User - ReadingSession       | 1:N         | A user can have multiple reading sessions.                                                                                                                      |
+| Book - ReadingSession       | 1:N         | A book can appear in multiple reading sessions.                                                                                                                 |
+| Book - BookFile             | 1:N         | A book can have multiple associated files.                                                                                                                      |
+| Book - Genre                | M:N         | A book can belong to multiple genres, and a genre can belong to multiple books.                                                                                 |
+| User - Genre                | M:N         | A user can select multiple preferred genres.                                                                                                                    |
+| User - HabitProgramProgress | 1:0..1      | A user has at most one habit program progress record.                                                                                                           |
+| User - DailyActivity        | 1:N         | A user can have multiple daily activity records.                                                                                                                |
+| User - CoinTransaction      | 1:N         | A user can have multiple coin transactions.                                                                                                                     |
+| User - AppSkin              | M:N         | A user can own multiple skins, and a skin can be owned by multiple users.                                                                                       |
+| User - UserStreakSaver      | 1:1         | Each user has one record tracking their available Streak Saver quantity.                                                                                        |
+| User - DailyChallenge       | M:N         | A user can be assigned multiple daily challenges, and a challenge can be assigned to multiple users.                                                            |
+| User - Book                 | M:N         | A user can unlock multiple books, and a book can be unlocked by multiple users. This relationship is reserved for potential future cloud storage functionality. |
 
 The many-to-many relationships are implemented through junction entities:
 
 - BookGenre
 - UserGenre
 - UserAppSkin
-- UserAchievement
 - UserDailyChallenge
 - UserBook
