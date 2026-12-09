@@ -31,5 +31,6 @@ data class DailyActivityEntity(
 
     // The calendar day, like "2026-12-06"
     @ColumnInfo(name = "activity_date")
-    val date: String
+    val date: String,
+    @ColumnInfo(name = "is_completed", defaultValue = "1") val isCompleted: Boolean = true
 )

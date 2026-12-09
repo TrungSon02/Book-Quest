@@ -139,7 +139,6 @@ class AuthRepository(
             passwordHash = PasswordHasher.hash(password),
             englishLevel = "B1",
             timezone = TimeZone.getDefault().id,
-            dailyReadingGoal = 15,
             accountRole = "learner",
             coinBalance = 0,
             currentReadingStreak = 0,

@@ -55,7 +55,10 @@ interface ReadingDao {
     // Chapter completion alone does not imply that an entire book is completed.
     @Query("""
     SELECT book_id FROM reading_sessions
-    WHERE user_id = :userId AND (duration_seconds > 0 OR words_read > 0)
+    WHERE user_id = :userId
+    AND (words_read > 0
+       OR CAST(strftime('%s', ended_at) AS INTEGER)
+        - CAST(strftime('%s', started_at) AS INTEGER) > 0)
     UNION
     SELECT book_id FROM reading_progress
     WHERE user_id = :userId

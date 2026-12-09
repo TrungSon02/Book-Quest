@@ -69,10 +69,7 @@ data class ReadingSessionEntity(
     @ColumnInfo(name = "book_id") val bookId: Long,
     @ColumnInfo(name = "started_at") val startedAt: String,
     @ColumnInfo(name = "ended_at") val endedAt: String? = null,
-    @ColumnInfo(name = "duration_seconds", defaultValue = "0") val durationSeconds: Int = 0,
-    @ColumnInfo(name = "words_read", defaultValue = "0") val wordsRead: Int = 0,
-    @ColumnInfo(name = "start_position") val startPosition: String,
-    @ColumnInfo(name = "end_position") val endPosition: String? = null
+    @ColumnInfo(name = "words_read", defaultValue = "0") val wordsRead: Int = 0
 )
 
 @Entity(
