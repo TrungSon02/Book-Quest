@@ -93,8 +93,8 @@ fun SettingRoute(
                 },
                 onBack = { destination = SettingDestination.Main }
             )
-            SettingDestination.Statistics -> PlaceholderPage(
-                title = "Reading statistics",
+            SettingDestination.Statistics -> ReadingStatisticsPage(
+                userId = userId,
                 onBack = { destination = SettingDestination.Main }
             )
             SettingDestination.Shop -> PlaceholderPage(

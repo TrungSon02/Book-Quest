@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import data.dao.BookDao
 import data.dao.ReadingDao
+import data.dao.ReadingStatisticsDao
 import data.dao.UserDao
 import data.entity.BookEntity
 import data.entity.BookFileEntity
@@ -46,6 +47,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun bookDao(): BookDao
     abstract fun userDao(): UserDao
     abstract fun readingDao(): ReadingDao
+    abstract fun readingStatisticsDao(): ReadingStatisticsDao
     abstract fun preferenceDao(): PreferenceDao
     abstract fun rewardDao(): RewardDao
 
