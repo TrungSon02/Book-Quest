@@ -21,6 +21,18 @@ class ReadingViewModel(application: Application) : AndroidViewModel(application)
 
     private val readingDao = AppDatabase.get(application).readingDao()
 
+    // The same reader visit survives configuration changes. A new visit gets new state.
+    private var wordVisit: Pair<String, data.PageReadingTracker>? = null
+
+    internal fun wordTracker(token: String, onCredit: (Int) -> Unit): data.PageReadingTracker {
+        wordVisit?.takeIf { it.first == token }?.let { return it.second }
+        return data.PageReadingTracker(onCredit).also { wordVisit = token to it }
+    }
+
+    internal fun releaseWordTracker(token: String) {
+        if (wordVisit?.first == token) wordVisit = null
+    }
+
     fun saveProgress(userId: Long, bookId: Long, position: ReadingPosition, progressPercent: Double) {
         viewModelScope.launch {
             try {

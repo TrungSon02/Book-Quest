@@ -215,12 +215,45 @@ fun ReadingBookRoute(
     androidx.compose.runtime.DisposableEffect(quizModel, activity) {
         onDispose { if (!activity.isChangingConfigurations) quizModel.session.reset() }
     }
-    val leaveReader = { quizModel.session.reset(); onBackClick() }
-
     val context = LocalContext.current
     val bookDao = remember { AppDatabase.get(context).bookDao() }
     val readingDao = remember { AppDatabase.get(context).readingDao() }
     val readingViewModel: ReadingViewModel = viewModel()
+
+    // One token per reader visit, retained across activity recreation.
+    val visitToken = rememberSaveable(userId, bookId) { java.util.UUID.randomUUID().toString() }
+    val sessionTracker = remember(context.applicationContext) {
+        data.AndroidReadingSessions.get(context.applicationContext)
+    }
+    val wordTracker = remember(readingViewModel, visitToken) {
+        readingViewModel.wordTracker(visitToken) { words ->
+            sessionTracker.recordWords(visitToken, words)
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(activity, visitToken, userId, bookId) {
+        sessionTracker.start(visitToken, userId, bookId)
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) wordTracker.pauseCurrent(SystemClock.elapsedRealtime())
+            if (event == Lifecycle.Event.ON_STOP || event == Lifecycle.Event.ON_RESUME) {
+                sessionTracker.checkpoint(visitToken)
+            }
+        }
+        activity.lifecycle.addObserver(observer)
+        onDispose {
+            activity.lifecycle.removeObserver(observer)
+            wordTracker.pauseCurrent(SystemClock.elapsedRealtime())
+            if (!activity.isChangingConfigurations) {
+                sessionTracker.finish(visitToken)
+                readingViewModel.releaseWordTracker(visitToken)
+            }
+        }
+    }
+    val leaveReader = {
+        wordTracker.pauseCurrent(SystemClock.elapsedRealtime())
+        sessionTracker.finish(visitToken)
+        quizModel.session.reset()
+        onBackClick()
+    }
 
     val loadedBook by produceState<ReadingBook?>(initialValue = null, key1 = bookId) {
         val entity = bookDao.getBookById(bookId)
@@ -305,6 +338,7 @@ fun ReadingBookRoute(
                 session = quizModel.session,
                 onQuizAnswered = onQuizAnswered,
                 initialPosition = currentPosition.position,
+                wordTracker = if (currentBook.title == "Book Not Found" && currentBook.author.isEmpty()) null else wordTracker,
                 onProgressChanged = { position, percent ->
                     readingViewModel.saveProgress(userId, bookId, position, percent)
                 }
@@ -332,6 +366,7 @@ internal fun ReaderContent(
     session: ReadingQuizSession,
     onQuizAnswered: (String, Boolean) -> Unit,
     initialPosition: ReadingPosition? = null,
+    wordTracker: data.PageReadingTracker? = null,
     onProgressChanged: (ReadingPosition, Double) -> Unit = { _, _ -> }
 ) {
     var chapterIndex by rememberSaveable { mutableIntStateOf(initialPosition?.chapterIndex ?: 0) }
@@ -441,9 +476,16 @@ internal fun ReaderContent(
     }
 
     val canNext = !isLastPage || safeChapterIndex < book.chapters.lastIndex
+    // A navigation changes the visit; recomposition, zoom and rotation do not.
+    var wordVisitId by rememberSaveable { mutableIntStateOf(0) }
+    fun startNewWordVisit() {
+        wordTracker?.pauseCurrent(SystemClock.elapsedRealtime())
+        wordVisitId++
+    }
     var navigationReset by remember { mutableIntStateOf(0) }
     var timedPage by remember(navigationReset, safeChapterIndex, currentSlice) { mutableStateOf(false) }
     fun advance() {
+        if (canNext) startNewWordVisit()
         if (timedPage && chapter.quizEligible) {
             session.beginPair(safeChapterIndex, currentSlice.startCharOffset, currentSlice.endCharOffset, currentSlice.text)
         }
@@ -457,6 +499,28 @@ internal fun ReaderContent(
     }
 
     val lifecycle = (LocalActivity.current as? ComponentActivity)?.lifecycle
+    // Statistics track every displayed reading page, including the last page. They
+    // are independent of the quiz pairing, quiz eligibility and network service.
+    LaunchedEffect(wordTracker, wordVisitId, lifecycle, layoutReady, safeChapterIndex,
+        currentSlice, activeDialog, session.showing) {
+        val tracker = wordTracker ?: return@LaunchedEffect
+        if (!layoutReady || lifecycle == null) return@LaunchedEffect
+        tracker.select(wordVisitId, safeChapterIndex, currentSlice.startCharOffset,
+            currentSlice.endCharOffset, currentSlice.wordCount, SystemClock.elapsedRealtime())
+        if (activeDialog != ActiveDialog.None || session.showing) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            val run = tracker.resume(SystemClock.elapsedRealtime())
+            try {
+                while (true) {
+                    val remaining = tracker.remainingMillis(run, SystemClock.elapsedRealtime()) ?: break
+                    delay(remaining)
+                }
+                awaitCancellation()
+            } finally {
+                tracker.pause(run, SystemClock.elapsedRealtime())
+            }
+        }
+    }
     LaunchedEffect(session, navigationReset, lifecycle, layoutReady, safeChapterIndex, currentSlice, canNext,
         chapter.quizEligible, activeDialog, session.showing) {
         if (!layoutReady) return@LaunchedEffect
@@ -490,6 +554,7 @@ internal fun ReaderContent(
                 pending = session.pending,
                 retry = session::retry,
                 onPrevious = {
+                    if (safePageIndex > 0 || safeChapterIndex > 0) startNewWordVisit()
                     session.reset()
                     if (safePageIndex > 0) navigateToPage(safePageIndex - 1)
                     else if (safeChapterIndex > 0) {
@@ -499,8 +564,12 @@ internal fun ReaderContent(
                     }
                 },
                 onNext = next@{
-                    if (chapter.quizEligible && session.openOnNext()) return@next
+                    if (chapter.quizEligible && session.openOnNext()) {
+                        wordTracker?.pauseCurrent(SystemClock.elapsedRealtime())
+                        return@next
+                    }
                     if (pageQuestionPending) {
+                        wordTracker?.pauseCurrent(SystemClock.elapsedRealtime())
                         afterPageQuestion = AfterPageQuestion.NextPage
                         activeDialog = ActiveDialog.PageQuestion
                     } else advance()
@@ -535,6 +604,7 @@ internal fun ReaderContent(
                 chapters = book.chapters,
                 selectedIndex = safeChapterIndex,
                 onSelect = {
+                    if (it != safeChapterIndex || safePageIndex != 0) startNewWordVisit()
                     navigationReset++
                     session.reset()
                     chapterIndex = it

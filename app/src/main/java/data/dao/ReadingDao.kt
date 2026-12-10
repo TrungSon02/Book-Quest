@@ -47,6 +47,20 @@ interface ReadingDao {
     @Update
     suspend fun updateReadingSession(session: ReadingSessionEntity)
 
+    // Persist the cumulative snapshot from the serial session tracker.
+    @Query("""
+        UPDATE reading_sessions
+        SET ended_at = :endedAt, words_read = :wordsRead
+        WHERE session_id = :sessionId AND user_id = :userId AND book_id = :bookId
+    """)
+    suspend fun updateSessionCheckpoint(
+        sessionId: Long,
+        userId: Long,
+        bookId: Long,
+        endedAt: String,
+        wordsRead: Int
+    ): Int
+
     @Query("SELECT * FROM reading_sessions WHERE user_id = :userId AND book_id = :bookId ORDER BY started_at DESC")
     suspend fun getSessionsForBook(userId: Long, bookId: Long): List<ReadingSessionEntity>
 

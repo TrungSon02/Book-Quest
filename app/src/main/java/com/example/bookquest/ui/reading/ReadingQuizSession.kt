@@ -106,7 +106,7 @@ internal class ReadingQuizSession(
     }
 
     companion object {
-        fun minimumMillis(words: Int) = maxOf(3000L, words * 100L)
+        fun minimumMillis(words: Int) = data.ReadingTimeRules.minimumMillis(words)
     }
 }
 

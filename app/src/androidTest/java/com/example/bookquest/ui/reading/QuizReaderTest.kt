@@ -41,7 +41,7 @@ class QuizReaderTest {
                 val local = ready.await()
                 if (bridge) QuizApi.generate(passage) else local
             } }
-            BookQuestTheme { ReaderContent(book, {}, Modifier, session) { id, correct -> answers += "$id:$correct" } }
+            BookQuestTheme { ReaderContent(book, {}, Modifier, session, onQuizAnswered = { id, correct -> answers += "$id:$correct" }) }
         }
         val next = ui.onNodeWithContentDescription("Next page")
         // Pick the first narrative section even on screens where the preface spans pages.
@@ -95,9 +95,9 @@ class QuizReaderTest {
             val scope = rememberCoroutineScope()
             val session = remember { ReadingQuizSession(scope, QuizApi::generate) }
             BookQuestTheme {
-                ReaderContent(book, {}, Modifier, session) { id, correct ->
+                ReaderContent(book, {}, Modifier, session, onQuizAnswered = { id, correct ->
                     callbacks += "$id:$correct"
-                }
+                })
             }
         }
 
@@ -163,7 +163,7 @@ class QuizReaderTest {
                 calls += passage
                 error("Unexpected generation")
             } }
-            BookQuestTheme { ReaderContent(book, {}, Modifier, session) { _, _ -> } }
+            BookQuestTheme { ReaderContent(book, {}, Modifier, session, onQuizAnswered = { _, _ -> }) }
         }
         readCurrentPage(2)
         ui.onNodeWithText("First").performClick()
