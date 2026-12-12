@@ -64,7 +64,7 @@ class RewardViewModel(application: Application) : AndroidViewModel(application) 
         _notices.value = emptyList()
     }
 
-    private fun addNotice(message: String, isError: Boolean = false) {
+    fun addNotice(message: String, isError: Boolean = false) {
         val notice = RewardNotice(id = nextNoticeId++, message = message, isError = isError)
         _notices.update { notices -> notices + notice }
     }

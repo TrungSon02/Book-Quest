@@ -206,7 +206,8 @@ fun ReadingBookRoute(
     userId: Long,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
-    onQuizAnswered: (String, Boolean) -> Unit = { _, _ -> }
+    onQuizAnswered: (String, Boolean) -> Unit = { _, _ -> },
+    onWordsRead: (Int) -> Unit = {}
 ) {
     val activity = requireNotNull(LocalActivity.current as? ComponentActivity)
     val quizModel = remember(activity, bookId) {
@@ -228,6 +229,7 @@ fun ReadingBookRoute(
     val wordTracker = remember(readingViewModel, visitToken) {
         readingViewModel.wordTracker(visitToken) { words ->
             sessionTracker.recordWords(visitToken, words)
+            onWordsRead(words)
         }
     }
     androidx.compose.runtime.DisposableEffect(activity, visitToken, userId, bookId) {

@@ -35,6 +35,7 @@ import com.example.bookquest.ui.settings.SettingTab
 import com.example.bookquest.ui.theme.BookQuestTheme
 import data.AppDatabase
 import kotlinx.coroutines.CancellationException
+import com.example.bookquest.ui.habit.HabitViewModel
 
 @Composable
 fun BookQuestApp() {
@@ -48,6 +49,7 @@ fun BookQuestApp() {
     val currentUserId = authenticatedUserId
     // One shared instance: it pays the rewards, and the banner shows their messages
     val rewardViewModel: RewardViewModel = viewModel()
+    val habitViewModel: HabitViewModel = viewModel()
 
     if (currentUserId == null) {
         AuthRoute(
@@ -98,6 +100,12 @@ fun BookQuestApp() {
         return
     }
 
+    LaunchedEffect(currentUserId) {
+        habitViewModel.onAppOpened(currentUserId) { message ->
+            rewardViewModel.addNotice(message)
+        }
+    }
+
     val activeBookId = selectedBookId
     if (activeBookId != null) {
         ReadingBookRoute(
@@ -106,6 +114,14 @@ fun BookQuestApp() {
             onBackClick = { selectedBookId = null },
             onQuizAnswered = { _, correct ->
                 rewardViewModel.onQuestionAnswered(currentUserId, correct)
+                habitViewModel.onQuestionAnswered(currentUserId, correct) { message ->
+                    rewardViewModel.addNotice(message)
+                }
+            },
+            onWordsRead = { words ->
+                habitViewModel.onWordsRead(currentUserId, words) { message ->
+                    rewardViewModel.addNotice(message)
+                }
             }
         )
         return

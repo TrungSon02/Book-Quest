@@ -1,5 +1,6 @@
 package com.example.bookquest.ui.settings
 
+import com.example.bookquest.ui.habit.HabitProgressCard
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -82,7 +83,8 @@ fun SettingRoute(
                 onShopClick = { destination = SettingDestination.Shop },
                 onCoinHistoryClick = { destination = SettingDestination.CoinHistory },
                 onRemindersClick = { destination = SettingDestination.Reminders },
-                onSignOutClick = onSignOut
+                onSignOutClick = onSignOut,
+                habitSection = { HabitProgressCard(userId = userId) }
             )
             SettingDestination.AccountInfo -> AccountInfoPage(
                 account = account,
