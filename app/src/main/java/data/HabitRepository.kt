@@ -20,7 +20,8 @@ sealed interface HabitUiState {
     data class Active(
         val stage: HabitStage,
         val day: Int,
-        val doneToday: Boolean
+        val doneToday: Boolean,
+        val nextStage: HabitStage
     ) : HabitUiState
 }
 
@@ -62,7 +63,12 @@ class HabitRepository(
                 else -> {
                     val state = row.toState()
                     val today = StreakRules.today(user.timezone)
-                    HabitUiState.Active(state.stage, state.day, store.anchor(userId) == today)
+                    if (store.anchor(userId) == today) {
+                        val last = HabitRules.justCompleted(state)
+                        HabitUiState.Active(last.stage, last.day, true, state.stage)
+                    } else {
+                        HabitUiState.Active(state.stage, state.day, false, state.stage)
+                    }
                 }
             }
         }.flowOn(Dispatchers.IO)

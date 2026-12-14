@@ -20,6 +20,11 @@ data class HabitState(
     val missedDays: Int = 0
 )
 
+data class HabitDayRef(
+    val stage: HabitStage,
+    val day: Int
+)
+
 object HabitRules {
     const val DAYS_PER_STAGE = 7
     const val WORDS_REQUIRED = 200
@@ -57,6 +62,16 @@ object HabitRules {
             HabitStage.INITIAL -> HabitState(HabitStage.READING, 1, HabitStatus.ACTIVE)
             HabitStage.READING -> HabitState(HabitStage.NORMAL, 1, HabitStatus.ACTIVE)
             HabitStage.NORMAL -> HabitState(HabitStage.NORMAL, DAYS_PER_STAGE, HabitStatus.COMPLETED)
+        }
+    }
+
+    fun justCompleted(state: HabitState): HabitDayRef {
+        if (state.day > 1) return HabitDayRef(state.stage, state.day - 1)
+
+        return when (state.stage) {
+            HabitStage.INITIAL -> HabitDayRef(HabitStage.INITIAL, 1)
+            HabitStage.READING -> HabitDayRef(HabitStage.INITIAL, DAYS_PER_STAGE)
+            HabitStage.NORMAL -> HabitDayRef(HabitStage.READING, DAYS_PER_STAGE)
         }
     }
 }

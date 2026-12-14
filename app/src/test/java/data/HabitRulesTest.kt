@@ -104,4 +104,36 @@ class HabitRulesTest {
         assertEquals(2, HabitRules.missedDays(today.minusDays(3), today))
         assertEquals(0, HabitRules.missedDays(today.plusDays(2), today))
     }
+
+    @Test
+    fun justCompletedIsThePreviousDayInTheSameStage() {
+        assertEquals(
+            HabitDayRef(HabitStage.INITIAL, 3),
+            HabitRules.justCompleted(active(HabitStage.INITIAL, 4))
+        )
+    }
+
+    @Test
+    fun justCompletedAfterReadingStageStartsIsDaySevenOfInitial() {
+        assertEquals(
+            HabitDayRef(HabitStage.INITIAL, 7),
+            HabitRules.justCompleted(active(HabitStage.READING, 1))
+        )
+    }
+
+    @Test
+    fun justCompletedAfterNormalStageStartsIsDaySevenOfReading() {
+        assertEquals(
+            HabitDayRef(HabitStage.READING, 7),
+            HabitRules.justCompleted(active(HabitStage.NORMAL, 1))
+        )
+    }
+
+    @Test
+    fun justCompletedOnTheFirstDayOfTheProgramStaysOnDayOne() {
+        assertEquals(
+            HabitDayRef(HabitStage.INITIAL, 1),
+            HabitRules.justCompleted(active(HabitStage.INITIAL, 1))
+        )
+    }
 }
