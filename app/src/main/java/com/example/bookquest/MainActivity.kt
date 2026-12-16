@@ -1,11 +1,15 @@
 package com.example.bookquest
 
+import android.Manifest
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -25,6 +29,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.work.ExistingWorkPolicy
+import com.example.bookquest.reminder.EXTRA_OPEN_HOME
+import com.example.bookquest.reminder.ReminderScheduler
+import com.example.bookquest.reminder.ReminderUser
 import com.example.bookquest.ui.PreferencePage
 import com.example.bookquest.ui.auth.AuthRoute
 import com.example.bookquest.ui.home.HomePage
@@ -38,7 +46,7 @@ import kotlinx.coroutines.CancellationException
 import com.example.bookquest.ui.habit.HabitViewModel
 
 @Composable
-fun BookQuestApp() {
+fun BookQuestApp(openHome: Int = 0) {
     var authenticatedUserId by rememberSaveable { mutableStateOf<Long?>(null) }
     var needsPreferences by rememberSaveable { mutableStateOf(false) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -50,7 +58,9 @@ fun BookQuestApp() {
     // One shared instance: it pays the rewards, and the banner shows their messages
     val rewardViewModel: RewardViewModel = viewModel()
     val habitViewModel: HabitViewModel = viewModel()
-
+    LaunchedEffect(openHome) {
+        if (openHome > 0) { selectedTab = 0; selectedBookId = null; editingPreferences = false }
+    }
     if (currentUserId == null) {
         AuthRoute(
             onAuthenticated = { user, isNewUser ->
@@ -70,6 +80,10 @@ fun BookQuestApp() {
     LaunchedEffect(currentUserId) {
         try {
             AppDatabase.get(context).rewardDao().refreshStreak(currentUserId)
+            ReminderUser.save(context, currentUserId)
+            AppDatabase.get(context).userDao().getUserById(currentUserId)?.let {
+                ReminderScheduler.schedule(context, it.reminderTime, it.timezone, ExistingWorkPolicy.KEEP)
+            }
         } catch (error: Exception) {
             if (error is CancellationException) throw error
 
@@ -160,6 +174,8 @@ fun BookQuestApp() {
                     pendingNotice = null
                     selectedBookId = null
                     selectedTab = 0
+                    ReminderUser.clear(context)
+                    ReminderScheduler.cancel(context)
                 },
                 pendingNotice = pendingNotice,
                 onNoticeConsumed = { pendingNotice = null },
@@ -170,13 +186,24 @@ fun BookQuestApp() {
 }
 
 class MainActivity : ComponentActivity() {
+    private var openHome by mutableIntStateOf(0)
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_HOME, false)) openHome++
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= 33 && savedInstanceState == null) {
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         enableEdgeToEdge()
         setContent {
             BookQuestTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    BookQuestApp()
+                    BookQuestApp(openHome)
                     RewardBannerHost()
                 }
             }
