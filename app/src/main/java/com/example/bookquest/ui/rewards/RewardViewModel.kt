@@ -36,6 +36,9 @@ class RewardViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             try {
                 val reward = rewardDao.rewardCorrectAnswer(userId)
+                if (reward.saversUsed > 0) {
+                    addNotice("Used ${reward.saversUsed} Streak Saver(s). Your streak is protected.")
+                }
 
                 addNotice("+${reward.questionCoins} coins · Correct answer")
 

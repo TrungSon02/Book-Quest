@@ -75,7 +75,10 @@ fun BookQuestApp() {
     // When the user logs in, a missed day ends their streak
     LaunchedEffect(currentUserId) {
         try {
-            AppDatabase.get(context).rewardDao().refreshStreak(currentUserId)
+            val used = AppDatabase.get(context).rewardDao().refreshStreak(currentUserId)
+            if (used > 0) {
+                rewardViewModel.addNotice("Used $used Streak Saver(s). Your streak is protected.")
+            }
         } catch (error: Exception) {
             if (error is CancellationException) throw error
 

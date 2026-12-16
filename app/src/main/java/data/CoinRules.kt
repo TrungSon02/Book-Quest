@@ -5,7 +5,7 @@ object CoinRules {
 
     // Coins for each correctly answered comprehension question
     const val QUESTION_REWARD = 15
-
+    const val STREAK_SAVER_PRICE = 100
     // Coins for claiming the streak on a day, based on the streak length that day.
     // Streaks shorter than 3 days earn nothing.
     fun streakReward(streakDays: Int): Int {
