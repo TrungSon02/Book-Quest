@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import data.dao.BookDao
+import data.dao.ChallengeDao
 import data.dao.ReadingDao
 import data.dao.ReadingStatisticsDao
 import data.dao.UserDao
@@ -22,6 +23,8 @@ import data.entity.UserLibraryEntity
 import data.entity.CoinTransactionEntity
 import data.entity.DailyActivityEntity
 import data.entity.HabitProgressEntity
+import data.entity.DailyChallengeEntity
+import data.entity.UserDailyChallengeEntity
 import data.dao.PreferenceDao
 import data.dao.RewardDao
 import data.dao.HabitDao
@@ -42,9 +45,11 @@ import data.dao.HabitDao
         ReadingProgressEntity::class,
         CoinTransactionEntity::class,
         DailyActivityEntity::class,
-        HabitProgressEntity::class
+        HabitProgressEntity::class,
+        DailyChallengeEntity::class,
+        UserDailyChallengeEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -55,6 +60,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun preferenceDao(): PreferenceDao
     abstract fun rewardDao(): RewardDao
     abstract fun habitDao(): HabitDao
+    abstract fun challengeDao(): ChallengeDao
 
     companion object {
         @Volatile private var instance: AppDatabase? = null

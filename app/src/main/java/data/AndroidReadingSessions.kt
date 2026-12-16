@@ -18,15 +18,22 @@ internal object AndroidReadingSessions {
 
     private fun create(context: Context): ReadingSessionTracker {
         val dao = AppDatabase.get(context).readingDao()
+        val challengeHooks = ChallengeSessionHooks(AppDatabase.get(context).challengeDao())
+
         val store = object : ReadingSessionStore {
-            override suspend fun insert(snapshot: ReadingSessionSnapshot): Long =
-                dao.insertReadingSession(ReadingSessionEntity(
+            override suspend fun insert(snapshot: ReadingSessionSnapshot): Long {
+                val id = dao.insertReadingSession(ReadingSessionEntity(
                     userId = snapshot.userId,
                     bookId = snapshot.bookId,
                     startedAt = snapshot.startedAt,
                     endedAt = snapshot.endedAt,
                     wordsRead = snapshot.wordsRead
                 ))
+
+                // A new session has started: may complete "Continue Reading"
+                challengeHooks.onSessionStarted(snapshot.userId, snapshot.bookId)
+                return id
+            }
 
             override suspend fun checkpoint(id: Long, snapshot: ReadingSessionSnapshot) {
                 check(dao.updateSessionCheckpoint(
@@ -36,6 +43,9 @@ internal object AndroidReadingSessions {
                     endedAt = snapshot.endedAt,
                     wordsRead = snapshot.wordsRead
                 ) == 1) { "Reading session no longer exists" }
+
+                // The session got longer: may complete "Complete a 15-Minute Reading Session"
+                challengeHooks.onSessionSaved(snapshot)
             }
         }
         return ReadingSessionTracker(

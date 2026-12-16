@@ -54,6 +54,7 @@ fun SettingPage(
     onCoinHistoryClick: () -> Unit,
     onRemindersClick: () -> Unit,
     onSignOutClick: () -> Unit,
+    challengeSection: @Composable () -> Unit = {},
     habitSection: @Composable () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -65,6 +66,8 @@ fun SettingPage(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         CoinBadge(coinBalance = coinBalance)
+
+        challengeSection()
 
         habitSection()
 

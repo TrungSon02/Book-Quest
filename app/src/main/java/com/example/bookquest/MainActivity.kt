@@ -15,6 +15,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.bookquest.ui.PreferencePage
 import com.example.bookquest.ui.auth.AuthRoute
+import com.example.bookquest.ui.challenge.ChallengeIntroDialog
+import com.example.bookquest.ui.challenge.ChallengeViewModel
 import com.example.bookquest.ui.home.HomePage
 import com.example.bookquest.ui.reading.ReadingBookRoute
 import com.example.bookquest.ui.rewards.RewardBannerHost
@@ -36,6 +39,8 @@ import com.example.bookquest.ui.theme.BookQuestTheme
 import data.AppDatabase
 import kotlinx.coroutines.CancellationException
 import com.example.bookquest.ui.habit.HabitViewModel
+import data.ChallengeEvent
+import data.ChallengeEvents
 
 @Composable
 fun BookQuestApp() {
@@ -49,6 +54,7 @@ fun BookQuestApp() {
     val currentUserId = authenticatedUserId
     // One shared instance: it pays the rewards, and the banner shows their messages
     val rewardViewModel: RewardViewModel = viewModel()
+    val challengeViewModel: ChallengeViewModel = viewModel()
     val habitViewModel: HabitViewModel = viewModel()
 
     if (currentUserId == null) {
@@ -101,8 +107,24 @@ fun BookQuestApp() {
     }
 
     LaunchedEffect(currentUserId) {
+        challengeViewModel.refresh(currentUserId)
         habitViewModel.onAppOpened(currentUserId) { message ->
             rewardViewModel.addNotice(message)
+        }
+    }
+
+    // Challenge results that come from the reading session tracker (it lives outside any screen)
+    LaunchedEffect(Unit) {
+        ChallengeEvents.events.collect { event ->
+            when (event) {
+                is ChallengeEvent.Completed -> rewardViewModel.addNotice(
+                    "Challenge complete: ${event.challengeName} · +${event.coins} coins"
+                )
+                ChallengeEvent.Failed -> rewardViewModel.addNotice(
+                    "Could not update your daily challenge. Your coins were not changed.",
+                    isError = true
+                )
+            }
         }
     }
 
@@ -117,10 +139,16 @@ fun BookQuestApp() {
                 habitViewModel.onQuestionAnswered(currentUserId, correct) { message ->
                     rewardViewModel.addNotice(message)
                 }
+                challengeViewModel.onQuestionAnswered(currentUserId, correct) { message, isError ->
+                    rewardViewModel.addNotice(message, isError)
+                }
             },
             onWordsRead = { words ->
                 habitViewModel.onWordsRead(currentUserId, words) { message ->
                     rewardViewModel.addNotice(message)
+                }
+                challengeViewModel.onWordsRead(currentUserId, words) { message, isError ->
+                    rewardViewModel.addNotice(message, isError)
                 }
             }
         )
@@ -153,6 +181,7 @@ fun BookQuestApp() {
                 userId = currentUserId,
                 onEditPreferences = { editingPreferences = true },
                 onSignOut = {
+                    challengeViewModel.dismissNewChallenge()
                     rewardViewModel.clear()
                     authenticatedUserId = null
                     needsPreferences = false
@@ -166,6 +195,15 @@ fun BookQuestApp() {
                 modifier = Modifier.padding(innerPadding)
             )
         }
+    }
+
+    // When today's challenge has just been assigned, show it once in a dialog
+    val newChallenge by challengeViewModel.newChallenge.collectAsState()
+    newChallenge?.let { challenge ->
+        ChallengeIntroDialog(
+            challenge = challenge,
+            onDismiss = { challengeViewModel.dismissNewChallenge() }
+        )
     }
 }
 

@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.bookquest.ui.challenge.ChallengeCard
 import kotlinx.coroutines.delay
 
 private const val NOTICE_DURATION_MS = 2500L
@@ -84,6 +85,7 @@ fun SettingRoute(
                 onCoinHistoryClick = { destination = SettingDestination.CoinHistory },
                 onRemindersClick = { destination = SettingDestination.Reminders },
                 onSignOutClick = onSignOut,
+                challengeSection = { ChallengeCard(userId = userId) },
                 habitSection = { HabitProgressCard(userId = userId) }
             )
             SettingDestination.AccountInfo -> AccountInfoPage(
