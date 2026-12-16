@@ -62,66 +62,87 @@ fun HabitProgressContent(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                HabitUiState.Completed -> Text(
-                    text = "Program completed. Great work!",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary
+                HabitUiState.Completed -> ProgressBody(
+                    stage = HabitStage.NORMAL,
+                    day = HabitRules.DAYS_PER_STAGE,
+                    done = true,
+                    footer = "Program completed. Great work!"
                 )
-                is HabitUiState.Active -> ActiveBody(state)
+                is HabitUiState.Active -> ProgressBody(
+                    stage = state.stage,
+                    day = state.day,
+                    done = state.doneToday,
+                    footer = footerFor(state)
+                )
             }
         }
     }
 }
 
+private fun footerFor(state: HabitUiState.Active): String = when {
+    !state.doneToday -> "Today: ${state.stage.task}"
+    state.nextStage == state.stage -> "Tomorrow: ${state.stage.task}"
+    else -> "Tomorrow: ${state.nextStage.label} · ${state.nextStage.task}"
+}
+
 @Composable
-private fun ActiveBody(state: HabitUiState.Active) {
+private fun ProgressBody(
+    stage: HabitStage,
+    day: Int,
+    done: Boolean,
+    footer: String
+) {
+    val completedDays = if (done) day else day - 1
+
     Text(
-        text = "Stage ${state.stage.ordinal + 1} of ${HabitStage.entries.size} · ${state.stage.label}",
+        text = "Stage ${stage.ordinal + 1} of ${HabitStage.entries.size} · ${stage.label}",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     LinearProgressIndicator(
-        progress = { (state.day - 1) / HabitRules.DAYS_PER_STAGE.toFloat() },
+        progress = { completedDays / HabitRules.DAYS_PER_STAGE.toFloat() },
         modifier = Modifier.fillMaxWidth()
     )
-    if (state.doneToday) {
+    Text(
+        text = "Day $day of ${HabitRules.DAYS_PER_STAGE}",
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = FontWeight.SemiBold
+    )
+    if (done) {
         Text(
-            text = "Today's goal completed",
+            text = "Completed",
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary
         )
-        Text(
-            text = "Tomorrow: ${state.stage.task}",
-            style = MaterialTheme.typography.bodyMedium
-        )
-    } else {
-        Text(
-            text = "Day ${state.day} of ${HabitRules.DAYS_PER_STAGE}",
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            text = "Today: ${state.stage.task}",
-            style = MaterialTheme.typography.bodyMedium
-        )
     }
+    Text(
+        text = footer,
+        style = MaterialTheme.typography.bodyMedium
+    )
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun HabitProgressActivePreview() {
     BookQuestTheme {
-        HabitProgressContent(HabitUiState.Active(HabitStage.READING, 3, false))
+        HabitProgressContent(HabitUiState.Active(HabitStage.READING, 3, false, HabitStage.READING))
     }
 }
 
 @Preview(showBackground = true)
 @Composable
-private fun HabitProgressDonePreview() {
+private fun HabitProgressStageEndPreview() {
     BookQuestTheme {
-        HabitProgressContent(HabitUiState.Active(HabitStage.INITIAL, 4, true))
+        HabitProgressContent(HabitUiState.Active(HabitStage.INITIAL, 7, true, HabitStage.READING))
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HabitProgressCompletedPreview() {
+    BookQuestTheme {
+        HabitProgressContent(HabitUiState.Completed)
     }
 }
 
