@@ -24,3 +24,6 @@ Place the 20 `.epub` files directly in `book_data/` (`book_files.file_url`), and
 | 18 | Rich Dad Poor Dad | `book_data/18-rich-dad-poor-dad.epub` | `book_data/covers/18-rich-dad-poor-dad.jpg` |
 | 19 | The Diary of a Young Girl | `book_data/19-diary-of-a-young-girl.epub` | `book_data/covers/19-diary-of-a-young-girl.jpg` |
 | 20 | Alice's Adventures in Wonderland | `book_data/20-alice-wonderland.epub` | `book_data/covers/20-alice-wonderland.jpg` |
+| 21 | Dune | `book_data/21-dune.epub` | `book_data/covers/21-dune.jpg` |
+| 22 | The 7 Habits of Highly Effective People | `book_data/22-the-7-habits-of-highly-effective-people.epub` | `book_data/covers/22-the-7-habits-of-highly-effective-people.jpg` |
+| 23 | The Great Gatsby | `book_data/23-the-great-gatsby.epub` | `book_data/covers/23-the-great-gatsby.jpg` |

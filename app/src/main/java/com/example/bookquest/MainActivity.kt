@@ -175,7 +175,10 @@ fun BookQuestApp() {
             0 -> HomePage(
                 modifier = Modifier.padding(innerPadding),
                 userId = currentUserId,
-                onBookClick = { bookId -> selectedBookId = bookId }
+                onBookClick = { bookId -> selectedBookId = bookId },
+                onPurchaseNotice = { message, isError ->
+                    rewardViewModel.addNotice(message, isError)
+                }
             )
             1 -> SettingTab(
                 userId = currentUserId,
