@@ -66,4 +66,8 @@ interface UserDao {
 
     @Query("SELECT book_id FROM user_books WHERE user_id = :userId")
     suspend fun getUserBookIds(userId: Long): List<Long>
+
+    @Query("UPDATE users SET reminder_time = :time WHERE user_id = :userId")
+    suspend fun setReminderTime(userId: Long, time: String)
+
 }

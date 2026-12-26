@@ -109,8 +109,8 @@ fun SettingRoute(
                 userId = userId,
                 onBack = { destination = SettingDestination.Main }
             )
-            SettingDestination.Reminders -> PlaceholderPage(
-                title = "Reading reminder settings",
+            SettingDestination.Reminders -> ReminderPage(
+                userId = userId,
                 onBack = { destination = SettingDestination.Main }
             )
         }
