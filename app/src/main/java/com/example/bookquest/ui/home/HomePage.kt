@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -55,6 +56,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.bookquest.R
+import com.example.bookquest.ui.purchase.BookPurchaseDialog
+import com.example.bookquest.ui.purchase.BookPurchaseViewModel
+import data.BookPurchaseRules
 import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
@@ -86,7 +90,8 @@ private val englishLevels = listOf("A1", "A2", "B1", "B2", "C1", "C2")
 fun HomePage(
     modifier: Modifier = Modifier,
     userId: Long? = null,
-    onBookClick: (Long) -> Unit = {}
+    onBookClick: (Long) -> Unit = {},
+    onPurchaseNotice: (String, Boolean) -> Unit = { _, _ -> }
 ){
     val quote = rememberSaveable { motivationQuotes.random() }
     val context = LocalContext.current
@@ -96,12 +101,21 @@ fun HomePage(
         key = "continue:${userId ?: "guest"}",
         factory = remember(context, userId) { ContinueReadingViewModel.factory(context, userId) }
     )
+    val purchaseViewModel: BookPurchaseViewModel = viewModel(
+        key = "purchase:${userId ?: "guest"}",
+        factory = remember(context, userId) { BookPurchaseViewModel.factory(context, userId) }
+    )
     val continueItems by continueViewModel.items.collectAsState()
     // The saved progress of every book the user has opened, by book id
     val progressByBook = continueItems.associate { item ->
         item.progress.bookId to badgePercent(item.progress.progressPercent)
     }
     val removeError by continueViewModel.removeError.collectAsState()
+    val unlockedBookIds by purchaseViewModel.unlockedBookIds.collectAsState()
+    val coinBalance by purchaseViewModel.coinBalance.collectAsState()
+    val pendingPurchaseBook by purchaseViewModel.pendingBook.collectAsState()
+    val isPurchasing by purchaseViewModel.isPurchasing.collectAsState()
+    val purchaseError by purchaseViewModel.errorMessage.collectAsState()
 
     val query by viewModel.query.collectAsState()
     val genre by viewModel.genre.collectAsState()
@@ -124,8 +138,28 @@ fun HomePage(
         verticalArrangement = Arrangement.spacedBy(24.dp),
         modifier = modifier.fillMaxSize().padding(16.dp)
     ) {
-        //Title
-        Text("Book Quest", fontWeight = FontWeight.Bold, fontSize = 30.sp)
+        //Title & Coin Balance
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("Book Quest", fontWeight = FontWeight.Bold, fontSize = 30.sp)
+            if (userId != null) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.secondaryContainer
+                ) {
+                    Text(
+                        text = "$coinBalance coins",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
         Text(
             text = quote,
             style = MaterialTheme.typography.bodyMedium,
@@ -229,6 +263,8 @@ fun HomePage(
                 // Take the pieces out of the combined object
                 val book = bookWithGenres.book
                 val genreNames = bookWithGenres.genres.map { genre -> genre.name }
+                val isOwned = book.id != null && book.id in unlockedBookIds
+                val isLocked = BookPurchaseRules.isLocked(book.price, isOwned)
 
                 // Pass them to the card one by one
                 BookBox(
@@ -239,10 +275,36 @@ fun HomePage(
                     description = book.description,
                     genres = genreNames,
                     progress = book.id?.let { id -> progressByBook[id] } ?: 0,
-                    onClick = { book.id?.let(onBookClick) }
+                    price = book.price,
+                    isLocked = isLocked,
+                    onClick = {
+                        if (isLocked) {
+                            purchaseViewModel.requestPurchase(book)
+                        } else {
+                            book.id?.let(onBookClick)
+                        }
+                    }
                 )
             }
         }
+    }
+
+    pendingPurchaseBook?.let { bookToBuy ->
+        BookPurchaseDialog(
+            book = bookToBuy,
+            coinBalance = coinBalance,
+            isPurchasing = isPurchasing,
+            errorMessage = purchaseError,
+            onConfirm = {
+                purchaseViewModel.confirmPurchase { result ->
+                    onPurchaseNotice(
+                        "Unlocked \"${result.bookTitle}\" · -${result.pricePaid} coins",
+                        false
+                    )
+                }
+            },
+            onCancel = purchaseViewModel::cancelPurchase
+        )
     }
 }
 
@@ -294,6 +356,8 @@ fun BookBox(
     author: String = "",
     genres: List<String> = listOf("Self-help"),
     description: String = "",
+    price: Int = 0,
+    isLocked: Boolean = false,
     onClick: () -> Unit = {}
 ) {
     Card(
@@ -325,6 +389,18 @@ fun BookBox(
                         .aspectRatio(2f / 3f)
                         .clip(RoundedCornerShape(12.dp))
                 )
+                if (isLocked) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.Black.copy(alpha = 0.30f))
+                    )
+                    LockedPriceBadge(
+                        price = price,
+                        modifier = Modifier.align(Alignment.TopStart)
+                    )
+                }
                 if (progress != 0) {
                     ImageBadge("$progress%", Modifier.align(Alignment.BottomStart))
                 }
@@ -379,6 +455,34 @@ fun BookBox(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun LockedPriceBadge(price: Int, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.padding(6.dp),
+        shape = RoundedCornerShape(8.dp),
+        color = Color(0xCC1E1E1E)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Lock,
+                contentDescription = "Locked book",
+                tint = Color(0xFFFFD54F),
+                modifier = Modifier.size(12.dp)
+            )
+            Text(
+                text = "$price coins",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFFFFD54F)
             )
         }
     }
