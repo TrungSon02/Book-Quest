@@ -2,17 +2,10 @@ package com.example.bookquest.ui.settings
 
 import com.example.bookquest.ui.habit.HabitProgressCard
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,7 +18,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.bookquest.ui.challenge.ChallengeCard
 import kotlinx.coroutines.delay
@@ -37,6 +29,7 @@ private enum class SettingDestination {
     AccountInfo,
     Statistics,
     Shop,
+    Skins,
     CoinHistory,
     Reminders
 }
@@ -57,7 +50,8 @@ fun SettingRoute(
     var notice by remember { mutableStateOf<String?>(null) }
 
     BackHandler(enabled = destination != SettingDestination.Main) {
-        destination = SettingDestination.Main
+        destination = if (destination == SettingDestination.Skins) SettingDestination.Shop
+            else SettingDestination.Main
     }
 
     LaunchedEffect(pendingNotice) {
@@ -101,9 +95,16 @@ fun SettingRoute(
                 userId = userId,
                 onBack = { destination = SettingDestination.Main }
             )
-            SettingDestination.Shop -> PlaceholderPage(
-                title = "Shop",
+            SettingDestination.Shop -> SkinShop(
+                userId = userId,
+                balance = account.coinBalance,
+                onSkins = { destination = SettingDestination.Skins },
                 onBack = { destination = SettingDestination.Main }
+            )
+            SettingDestination.Skins -> AppSkins(
+                userId = userId,
+                balance = account.coinBalance,
+                onBack = { destination = SettingDestination.Shop }
             )
             SettingDestination.CoinHistory -> CoinHistoryPage(
                 userId = userId,
@@ -143,34 +144,5 @@ fun SettingRoute(
                 onDismiss = { showPasswordGate = false }
             )
         }
-    }
-}
-
-@Composable
-private fun PlaceholderPage(
-    title: String,
-    onBack: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-        }
-        Text(
-            text = "This screen is not available yet.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }

@@ -23,6 +23,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -52,7 +55,34 @@ import data.ChallengeEvents
 
 @Composable
 fun BookQuestApp(openHome: Int = 0) {
-    var authenticatedUserId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val session = rememberSaveable { mutableStateOf<Long?>(null) }
+    val context = LocalContext.current
+    val skin = session.value?.let { id ->
+        key(id) {
+            val dao = remember { AppDatabase.get(context).skinDao() }
+            LaunchedEffect(id) {
+                try {
+                    dao.ensureDefault(id)
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (error: Exception) {
+                    Log.e("BookQuestApp", "Could not initialize default skin", error)
+                }
+            }
+            remember(dao, id) { dao.observeActive(id) }.collectAsState(initial = null).value
+        }
+    }
+    BookQuestTheme(skin = skin) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            BookQuestContent(openHome, session)
+            RewardBannerHost()
+        }
+    }
+}
+
+@Composable
+private fun BookQuestContent(openHome: Int, session: MutableState<Long?>) {
+    var authenticatedUserId by session
     var needsPreferences by rememberSaveable { mutableStateOf(false) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var selectedBookId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -239,12 +269,7 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         setContent {
-            BookQuestTheme {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    BookQuestApp(openHome)
-                    RewardBannerHost()
-                }
-            }
+            BookQuestApp(openHome)
         }
     }
 }

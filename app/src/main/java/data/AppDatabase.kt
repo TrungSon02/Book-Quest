@@ -28,11 +28,16 @@ import data.entity.UserDailyChallengeEntity
 import data.dao.PreferenceDao
 import data.dao.RewardDao
 import data.dao.HabitDao
+import data.dao.SkinDao
+import data.entity.AppSkin
+import data.entity.UserAppSkin
 
 
 @Database(
     entities = [
         GenreEntity::class,
+        AppSkin::class,
+        UserAppSkin::class,
         BookEntity::class,
         BookGenreCrossRef::class,
         ChapterEntity::class,
@@ -49,7 +54,7 @@ import data.dao.HabitDao
         DailyChallengeEntity::class,
         UserDailyChallengeEntity::class
     ],
-    version = 8,
+    version = 10,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -60,19 +65,20 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun preferenceDao(): PreferenceDao
     abstract fun rewardDao(): RewardDao
     abstract fun habitDao(): HabitDao
+    abstract fun skinDao(): SkinDao
     abstract fun challengeDao(): ChallengeDao
 
     companion object {
         @Volatile private var instance: AppDatabase? = null
 
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
-            Room.databaseBuilder(
+            instance ?: Room.databaseBuilder(
                 context.applicationContext,
                 AppDatabase::class.java,
                 "bookquest.db"
             )
                 .createFromAsset("database/bookquest.db")
-                .fallbackToDestructiveMigration(true)
+                .addMigrations(SkinMigration(8), SkinMigration(9))
                 .build()
                 .also { instance = it }
         }

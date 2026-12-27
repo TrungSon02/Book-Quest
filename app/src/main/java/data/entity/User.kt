@@ -31,6 +31,7 @@ data class UserEntity(
     val timezone: String = "UTC",
     @ColumnInfo(name = "account_role") val accountRole: String = "learner",
     @ColumnInfo(name = "coin_balance", defaultValue = "0") val coinBalance: Int = 0,
+    @ColumnInfo(name = "streak_savers", defaultValue = "0") val streakSavers: Int = 0,
     @ColumnInfo(name = "current_reading_streak", defaultValue = "0") val currentReadingStreak: Int = 0,
     @ColumnInfo(name = "longest_streak", defaultValue = "0") val longestStreak: Int = 0,
     @ColumnInfo(name = "last_day_streak_claimed") val lastDayStreakClaimed: String? = null,
