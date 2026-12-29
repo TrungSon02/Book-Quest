@@ -12,8 +12,11 @@ import com.example.bookquest.ui.theme.BookQuestTheme
 import data.AppDatabase
 import data.SkinMigration
 import data.entity.UserEntity
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import java.util.UUID
@@ -35,7 +38,7 @@ class AppSkinsTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    @Test fun buyingDoesNotEquipAndPreviewCanBeDiscarded() {
+    private fun openShop(): Long {
         val id = runBlocking {
             db.userDao().insertUser(UserEntity(username = "skinUI", email = "skinUI@example.org",
                 passwordHash = "test", englishLevel = "B1", coinBalance = 350)).also {
@@ -52,14 +55,43 @@ class AppSkinsTest {
         }
         waitFor("250")
         waitFor("Forest")
-        compose.onNodeWithText("Apply").assertIsNotEnabled()
-        compose.onNodeWithText("Sakura").performClick()
+        return id
+    }
+
+    @Test fun lockedSkinPreviewWorksWithoutEnoughCoinsAndChangesNothing() {
+        val id = openShop()
+        compose.onNodeWithText("Galaxy").performScrollTo().performClick()
+        compose.onNodeWithText("Unlock Galaxy?").assertDoesNotExist()
+        compose.onNodeWithText("Apply Galaxy").assertDoesNotExist()
+        compose.onNodeWithText("Preview").performClick()
+        compose.onNodeWithText("Galaxy · Preview").assertIsDisplayed()
+        compose.onNodeWithText("Close preview").performClick()
+        compose.onNodeWithText("Buy Galaxy").performClick()
+        compose.onNodeWithText("Confirm").assertIsNotEnabled()
         compose.onNodeWithText("Cancel").performClick()
         compose.onNodeWithText("250").assertExists()
+        runBlocking {
+            assertEquals(250, db.userDao().getUserById(id)!!.coinBalance)
+            assertEquals("skin_default", db.skinDao().observeActive(id).first())
+            assertFalse(db.skinDao().observeSkins(id).first().single { it.name == "Galaxy" }.owned)
+        }
+    }
+
+    @Test fun buyingDoesNotEquipAndPreviewCanBeDiscarded() {
+        openShop()
+        compose.onNodeWithText("Apply").assertIsNotEnabled()
         compose.onNodeWithText("Sakura").performClick()
+        compose.onNodeWithText("Preview").performClick()
+        compose.onNodeWithText("Sakura · Preview").assertIsDisplayed()
+        compose.onNodeWithText("Close preview").performClick()
+        compose.onNodeWithText("Buy Sakura").performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("250").assertExists()
+        compose.onNodeWithText("Buy Sakura").performClick()
         compose.onNodeWithText("Confirm").performClick()
         waitFor("50")
-        compose.onNodeWithText("Apply").assertIsNotEnabled()
+        waitFor("Apply Sakura")
+        compose.onNodeWithText("Apply Sakura").assertIsEnabled()
         compose.onNodeWithText("Forest").performClick()
         compose.onNodeWithText("Preview").performClick()
         compose.onNodeWithText("Forest · Preview").assertExists()
@@ -68,8 +100,5 @@ class AppSkinsTest {
         compose.onNodeWithText("Apply Sakura").performClick()
         waitFor("Apply")
         compose.onNodeWithText("Apply").assertIsNotEnabled()
-        compose.onNodeWithText("Galaxy").performClick()
-        compose.onNodeWithText("Confirm").assertIsNotEnabled()
-        compose.onNodeWithText("Cancel").performClick()
     }
 }

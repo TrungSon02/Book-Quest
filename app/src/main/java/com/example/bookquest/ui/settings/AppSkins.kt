@@ -96,7 +96,7 @@ internal fun AppSkins(
     var purchaseError by remember { mutableStateOf<String?>(null) }
     val list = skins.orEmpty()
     val current = list.find { it.active } ?: list.firstOrNull { it.owned }
-    val picked = list.find { it.id == choice && it.owned } ?: current
+    val picked = list.find { it.id == choice } ?: current
     val dialog = list.find { it.id == pending }
 
     fun notifyUser(text: String) {
@@ -148,11 +148,7 @@ internal fun AppSkins(
                     }) { skin ->
                         SkinTile(skin, skin.id == picked?.id, !busy) {
                             snackbar.currentSnackbarData?.dismiss()
-                            if (skin.owned) choice = skin.id
-                            else {
-                                purchaseError = null
-                                pending = skin.id
-                            }
+                            choice = skin.id
                         }
                     }
                 }
@@ -163,15 +159,26 @@ internal fun AppSkins(
                         modifier = Modifier.heightIn(min = 48.dp)) { Text("Preview") }
                     Button(
                         onClick = {
-                            if (picked != null) runAction {
-                                dao.equip(userId, picked.id)
-                                choice = picked.id
-                                notifyUser("${picked.name} applied")
+                            if (picked != null) {
+                                if (!picked.owned) {
+                                    purchaseError = null
+                                    pending = picked.id
+                                } else runAction {
+                                    dao.equip(userId, picked.id)
+                                    choice = picked.id
+                                    notifyUser("${picked.name} applied")
+                                }
                             }
                         },
                         enabled = !busy && picked != null && !picked.active,
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                    ) { Text(if (picked == null || picked.active) "Apply" else "Apply ${picked.name}") }
+                    ) {
+                        Text(when {
+                            picked == null || picked.active -> "Apply"
+                            !picked.owned -> "Buy ${picked.name}"
+                            else -> "Apply ${picked.name}"
+                        })
+                    }
                 }
             }
         }
@@ -202,7 +209,7 @@ internal fun AppSkins(
                         val result = dao.purchase(userId, dialog.id, dialog.price)
                         pending = null
                         notifyUser(when (result) {
-                            PurchaseResult.UNLOCKED -> "${dialog.name} unlocked. Select it to preview."
+                            PurchaseResult.UNLOCKED -> "${dialog.name} unlocked."
                             PurchaseResult.OWNED -> "You already own this skin."
                             PurchaseResult.INSUFFICIENT -> "Not enough coins."
                             PurchaseResult.PRICE_CHANGED -> "The price changed. Please check again."
@@ -233,13 +240,13 @@ private fun SkinTile(item: SkinItem, chosen: Boolean, enabled: Boolean, onClick:
                     shape = RoundedCornerShape(50)) {
                     Row(Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        if (chosen || !item.owned) Icon(if (chosen) Icons.Default.Check else Icons.Default.Lock,
+                        if (chosen || !item.owned) Icon(if (item.owned) Icons.Default.Check else Icons.Default.Lock,
                             null, Modifier.size(14.dp))
                         Text(when {
                             item.active -> "Active"
+                            !item.owned -> "Locked"
                             chosen -> "Selected"
-                            item.owned -> "Owned"
-                            else -> "Locked"
+                            else -> "Owned"
                         }, style = MaterialTheme.typography.labelMedium)
                     }
                 }
