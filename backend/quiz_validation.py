@@ -1,4 +1,4 @@
-"""Prepare passages and validate the two quiz responses."""
+"""Prepare numbered passages and validate a grounded quiz response."""
 
 import json
 import re
@@ -53,28 +53,21 @@ def check_evidence(evidence, paragraphs):
     number, quote = evidence.get("paragraph"), evidence.get("quote")
     texts = {p["id"]: p["text"] for p in paragraphs}
     if (type(number) is not int or number not in texts or not nonempty(quote)
-            or quote not in texts[number] or len(quote.split()) > 80):
-        raise ValueError("Trích dẫn không khớp nguyên văn/số đoạn hoặc dài quá 80 đơn vị.")
+            or quote not in texts[number] or len(quote.split()) > 45):
+        raise ValueError("Trích dẫn không khớp nguyên văn/số đoạn hoặc dài quá 45 đơn vị.")
 
 
-def check_selection(selected, paragraphs):
-    check_evidence(selected.get("evidence"), paragraphs)
-    if (not nonempty(selected.get("question")) or not nonempty(selected.get("answer_span"))
-            or selected["answer_span"] not in selected["evidence"]["quote"]
-            or len(selected["answer_span"].split()) > 20):
-        raise ValueError("Câu hỏi trống, answer_span quá dài hoặc không nằm nguyên văn trong trích dẫn.")
-
-
-def check_quiz(quiz, selected, paragraphs):
+def check_quiz(quiz, paragraphs):
     check_evidence(quiz.get("evidence"), paragraphs)
     options, index = quiz.get("options"), quiz.get("correct_index")
-    if (not nonempty(quiz.get("question")) or not nonempty(quiz.get("explanation"))
+    if (not nonempty(quiz.get("question")) or len(quiz["question"].split()) > 35
+            or not nonempty(quiz.get("explanation")) or len(quiz["explanation"].split()) > 40
             or not isinstance(options, list) or len(options) != 4
-            or not all(nonempty(option) for option in options)
+            or not all(nonempty(option) and len(option.split()) <= 20 for option in options)
             or len({" ".join(o.split()).casefold() for o in options}) != 4
             or type(index) is not int or index not in range(4)):
         raise ValueError("Câu hỏi không đủ bốn lựa chọn riêng biệt hoặc sai định dạng.")
-    if quiz["evidence"] != selected["evidence"]:
-        raise ValueError("Lượt 2 đã thay đổi bằng chứng của lượt 1.")
-    if options[index] != selected["answer_span"]:
-        raise ValueError("Đáp án đúng đã bị thay đổi so với answer_span đã đối chiếu.")
+    answer = " ".join(options[index].split()).strip().rstrip(".!?")
+    quote = " ".join(quiz["evidence"]["quote"].split())
+    if not answer or not re.search(r"(?<!\w)" + re.escape(answer) + r"(?!\w)", quote, re.IGNORECASE):
+        raise ValueError("Đáp án đúng không nằm nguyên văn trong trích dẫn.")

@@ -1,7 +1,5 @@
 package com.example.bookquest.ui.reading
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -26,7 +24,9 @@ class QuizRulesTest {
             val asset = File("src/main/assets/book_data/$name")
             ZipFile(asset).use { archive ->
                 val frontMatter = archive.entries().asSequence().filter {
-                    Regex("(?i)(preface|copyright|toc)[^/]*\\.x?html$").containsMatchIn(it.name)
+                    // The replacement Psychology of Money EPUB uses numbered files for its TOC.
+                    (name == "09-psychology-of-money.epub" && it.name == "OEBPS/Text/chapter0000_split_003.html") ||
+                        Regex("(?i)(preface|copyright|toc)[^/]*\\.x?html$").containsMatchIn(it.name)
                 }.toList()
                 assertTrue("Missing real fixtures in $name", frontMatter.isNotEmpty())
                 frontMatter.forEach { entry ->
@@ -57,25 +57,11 @@ class QuizRulesTest {
         assertTrue("A chapter linked from TOC must remain quiz eligible", story!!.quizEligible)
     }
 
-    @Test fun earlyNextAndReflowDoNotInflateWordCount() {
-        val calls = mutableListOf<String>()
-        val session = ReadingQuizSession(CoroutineScope(Dispatchers.Unconfined)) {
-            calls += it
-            error("Simulated service failure")
-        }
-        val text = List(300) { "x" }.joinToString(" ")
-        assertFalse(session.enterPage(0, text, 0, 239, true))
-        session.beginPair(0, 0, 239, text.take(239))
-        assertFalse(session.enterPage(0, text, 200, 429, true))
-        session.beginPair(0, 0, 99, text.take(99))
-        assertTrue(session.enterPage(0, text, 100, 199, true))
-        assertTrue(calls.isEmpty())
-        session.beginPair(0, 200, text.length, text.substring(200))
-        assertTrue(calls.isEmpty())
-        assertTrue(session.enterPage(1, text, 0, text.length, true))
-        assertEquals(text.substring(200) + "\n\n" + text, calls.single())
-        session.retry()
-        assertEquals(calls.first(), calls.last())
+    @Test fun internalLinksDoNotExcludeAChapterWithProse() {
+        val html = """<p><a href="a.html">One</a> <a href="b.html">Two</a></p><p>Story text.</p>"""
+        assertTrue(QuizSections.read(html, "chapter.html", null, false).any {
+            it.eligible && "Story text." in it.text
+        })
     }
 
     @Test fun opfTocFragmentDoesNotExcludeTheStoryInTheSameFile() {

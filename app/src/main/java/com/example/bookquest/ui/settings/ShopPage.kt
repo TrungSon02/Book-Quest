@@ -21,12 +21,14 @@ import kotlinx.coroutines.launch
 @Composable
 fun ShopPage(
     userId: Long,
+    onSkins: () -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    database: AppDatabase = AppDatabase.get(LocalContext.current)
 ) {
-    val context = LocalContext.current
-    val database = remember { AppDatabase.get(context) }
-    val user by remember(userId) { database.userDao().observeUserById(userId) }
+    val user by remember(userId, database) { database.userDao().observeUserById(userId) }
+        .collectAsState(initial = null)
+    val activeSkin by remember(userId, database) { database.skinDao().observeActive(userId) }
         .collectAsState(initial = null)
     val scope = rememberCoroutineScope()
 
@@ -59,6 +61,7 @@ fun ShopPage(
             CircularProgressIndicator()
         } else {
             Text("Your coins: ${currentUser.coinBalance}")
+            SkinShopCard(activeSkin, onSkins)
 
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(

@@ -15,15 +15,26 @@ internal object QuizSections {
 
     private fun isTocLabel(label: String) = label.trim().lowercase() in tocLabels
 
-    private fun hasInternalLinks(element: Element) = element.select("a[href]").any {
-        val href = it.attr("href").trim()
-        href.isNotEmpty() && !href.startsWith("//") &&
+    private fun isInternalLink(link: Element): Boolean {
+        val href = link.attr("href").trim()
+        return href.isNotEmpty() && !href.startsWith("//") &&
             !Regex("^[a-z][a-z0-9+.-]*:", RegexOption.IGNORE_CASE).containsMatchIn(href)
+    }
+
+    private fun hasInternalLinks(element: Element) = element.select("a[href]").any(::isInternalLink)
+
+    // Some EPUBs use a numbered file containing only links, without a TOC label or guide entry.
+    private fun isLinkOnlyIndex(body: Element): Boolean {
+        val links = body.select("a[href]")
+        if (links.size < 2 || !links.all(::isInternalLink)) return false
+        val copy = body.clone()
+        copy.select("a[href]").remove()
+        return copy.text().isBlank()
     }
 
     private fun tocTextNodes(body: Element, fragment: String?, document: Boolean): Set<TextNode> {
         val starts = mutableSetOf<Element>()
-        if (document) return body.select("*").flatMap { element ->
+        if (document || isLinkOnlyIndex(body)) return body.select("*").flatMap { element ->
             element.textNodes()
         }.toSet()
         fragment?.let { body.getElementById(it) }?.let { starts += it }

@@ -74,14 +74,14 @@ class ExampleUnitTest {
     }
 
     @Test
-    fun parseEpubStream_parsesAll20BundledEpubFilesIntoPaginatedChapters() {
+    fun parseEpubStream_parsesAllBundledEpubFilesIntoPaginatedChapters() {
         val bookDataDir = File("src/main/assets/book_data").takeIf { it.isDirectory }
             ?: File("app/src/main/assets/book_data")
         val epubFiles = bookDataDir.listFiles { f -> f.extension.equals("epub", ignoreCase = true) }
             ?.sortedBy { it.name }
             .orEmpty()
 
-        assertEquals(20, epubFiles.size)
+        assertEquals((1..23).toList(), epubFiles.map { it.name.substringBefore('-').toInt() })
 
         for (epubFile in epubFiles) {
             val chapters = epubFile.inputStream().use { stream ->

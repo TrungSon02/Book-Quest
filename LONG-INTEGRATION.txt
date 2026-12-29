@@ -1,11 +1,11 @@
 BOOK QUEST — BÀN GIAO PHẦN QUIZ AI CỦA LONG
-Ngày kiểm tra 30/11/2026
+Bản tích hợp thử ngày 29/12/2026
 
 1. Bản tích hợp và cách mở
 
-Mở thư mục gốc của repo bằng Android Studio. Nhánh feat/ai-quiz-research chứa bản tích hợp quiz.
+Mở thư mục gốc của repo bằng Android Studio. Bản này ghép Quiz một lượt với feat/app-skin tại 7a7e583.
 Backend chạy Python 3.11 trở lên và thư viện chuẩn, không cần pip install.
-Android dùng Kotlin, Jetpack Compose, coroutine, HttpURLConnection và jsoup để đọc cấu trúc EPUB.
+Android dùng Kotlin, Jetpack Compose, coroutine, OkHttp và jsoup để đọc cấu trúc EPUB.
 App dùng Room và dữ liệu EPUB trong assets theo thiết kế project đã có.
 
 Bản debug và bản release đều dùng applicationId com.example.bookquest.
@@ -20,7 +20,7 @@ Mở PowerShell ở thư mục gốc project rồi chạy
 Khi xuất hiện FOSTA API key, dán key rồi nhấn Enter. Ký tự nhập được ẩn.
 Có thể đặt biến môi trường FOSTA_API_KEY trên máy chạy server để dùng qua nhiều lần khởi động.
 Key được xử lý ở phía Python. Các file đóng gói và APK chỉ chứa URL của Python.
-Cấu hình mặc định dùng FOSTA gpt-6.2-sol và service tier Fast cho cả hai lượt, với thinking mặc định của nhà cung cấp.
+Cấu hình mặc định dùng FOSTA gpt-6.2-sol, Fast (priority), reasoning medium, một lượt gọi cho mỗi đoạn.
 Giữ PowerShell chạy trong thời gian app cần tạo quiz. Máy chạy Python cần kết nối Internet.
 Server nhận tối đa 30 lượt tạo quiz trong mỗi cửa sổ 60 phút, tính chung cho tất cả thiết bị và tính cả lượt gọi AI bị lỗi. Có thể đổi bằng --max-quizzes-per-hour. Khởi động lại server sẽ đặt lại bộ đếm.
 
@@ -30,7 +30,9 @@ Mở PowerShell thứ hai để kiểm tra
 
 Kết quả mong đợi là status ok.
 
-Mỗi request thành công sẽ gọi FOSTA hai lượt. Thử lại sẽ phát sinh các lượt gọi mới.
+Mỗi lần tạo Quiz gọi FOSTA một lượt. Nếu yêu cầu trước gặp lỗi, lần thử lại có thể phát sinh thêm chi phí.
+Khi triển khai, cập nhật backend trước Android. Backend cũ từ chối đoạn dưới 200 từ với HTTP 400.
+Ứng dụng tự thử lại cả khi nhận HTTP 400 và chưa giới hạn tổng số lần thử.
 
 3. Nối Android với laptop
 
@@ -56,7 +58,7 @@ Cài APK
     & 'D:\Android\platform-tools\adb.exe' -s emulator-5554 install -r .\app\build\outputs\apk\debug\app-debug.apk
 
 Mở Book Quest, chọn sách từ thư viện và vào Reading Page.
-Chọn một chương có nội dung thật, đọc đủ thời gian trang đầu rồi bấm Next sang trang thứ hai.
+Chọn chương có nội dung thật, đọc một trang đủ 10 giây ở foreground để tự sinh câu hỏi.
 Nếu câu đang tạo, tiếp tục đọc. Khi câu đã sẵn sàng, lần Next hợp lệ sau đó sẽ mở popup.
 
 Để thử qua LAN, chạy server trên địa chỉ mạng của laptop
@@ -69,7 +71,7 @@ Build app với IPv4 thực của laptop, ví dụ
 
 Hai máy cần truy cập được nhau qua mạng và Windows Firewall cần cho phép Python ở mạng đó.
 Đổi địa chỉ trong ví dụ thành IPv4 trên máy chạy Python. URL được ghi vào APK lúc build.
-Khi lỗi, kiểm tra /health từ máy chạy app trước rồi dùng Retry trong reader.
+Khi lỗi, kiểm tra /health từ máy chạy app. Reader tự retry có backoff.
 
 4. Luồng đã triển khai
 
@@ -80,57 +82,45 @@ Nhận diện theo cấu trúc phần tử được áp dụng trước bước 
 Các liên kết epub:type=bodymatter trong mục lục được xử lý như liên kết điều hướng.
 Nếu EPUB lỗi, phần mô tả sách dự phòng được đánh cờ loại khỏi quiz.
 
-Trang đầu của mỗi cặp đủ điều kiện sau max(3 giây, số từ x 0,1 giây) ở foreground.
-Khi bấm Next và trang thứ hai đã dàn xong, app gửi cả hai trang nếu tổng đạt ít nhất 200 từ.
-Cặp dưới ngưỡng được bỏ qua. Cặp kế tiếp bắt đầu từ một trang đầu mới.
-Ví dụ trang đầu 157 từ và trang sau 159 từ tạo một request 316 từ ngay khi vào trang sau.
-Backend tự đánh số đoạn theo dòng trống. App giữ nguyên thứ tự text và gửi cả phần vượt ngưỡng.
-Thời gian đang ở nền hoặc đang mở popup không được tính vào trang đọc.
+Mỗi trang cần 10 giây hiển thị ở foreground; nền và popup không tính vào thời gian đọc.
+Khi đủ thời gian, app lấy phần đã đọc chưa thuộc đoạn nào và ít nhất 200 từ tiếp theo,
+giữ trọn trang cuối. Cuối sách lấy hết phần còn lại, kể cả đoạn dưới 200 từ.
+Vị trí chương và ký tự lưu riêng cho phần thực sự đã đọc và phần đã đặt vào đoạn quiz.
+Lật lại trang hay đổi cỡ chữ không gửi lại phần đã được đặt vào đoạn.
 
-Next khi câu đã sẵn sàng sẽ mở popup và giữ thao tác lật trang.
-Người đọc chọn A-D, Check hiện đúng/sai cùng giải thích. Continue Reading lật trang đúng một lần.
-Next lúc đang tạo câu vẫn lật trang. API trả về chỉ cập nhật trạng thái, câu mở ở lần Next sau.
-API lỗi hoặc kết quả bị validator chặn sẽ hiện Quiz unavailable · Retry. Retry gửi đúng text cũ.
-Một phiên đọc chỉ giữ một câu đang chờ hoặc đang hiển thị.
-Các nút Check và Retry được khóa theo trạng thái để tránh nộp hoặc gửi lặp.
+Mỗi đoạn có một câu hỏi. Đoạn lỗi giữ nguyên và retry sau 5, 10, 20 giây, tăng đến 5 phút.
+Trang mới đủ điều kiện tạo đoạn mới ngay cả khi đoạn trước đang lỗi hoặc chờ retry.
+Các request trong phiên chạy tuần tự. Chỉ câu hợp lệ được đưa vào hàng chờ.
+Người đọc vẫn lật trang khi đang sinh câu. Câu sẵn sàng mở ở lần Next tiếp theo,
+kể cả ở trang cuối sách. Chọn đáp án, Check, rồi Continue Reading.
+Đóng hoặc đổi sách dừng retry và hủy kết nối. Mở lại cùng sách trong cùng tiến trình
+giữ ranh giới và tiếp tục đoạn chưa xong. Tắt hẳn tiến trình sẽ mất trạng thái quiz này.
 
-Next quá sớm xóa chuỗi đang gom. Đoạn đã gửi và đoạn chờ Retry vẫn được giữ riêng.
-Previous, nhảy chương bằng bộ chọn và rời reader reset phiên quiz.
-Next tuần tự được đi sang chương kế tiếp và giữ chuỗi đã đọc liên tiếp.
-Đổi cỡ chữ nhận diện vùng đã đọc theo chỉ số chương và vị trí ký tự để hạn chế cộng lặp.
-Trang cuối cuốn sách không tạo request mới vì không còn Next để mở popup.
-App giữ phiên quiz qua xoay màn hình trong ViewModel. Phiên đang chờ kết thúc khi tiến trình app bị đóng.
-
-5. API và hai lượt AI
+5. API và model
 
 GET /health trả {"status":"ok"}.
-
-POST /generate nhận {"passage":"...ít nhất 200 từ..."} và trả
+POST /generate nhận {"passage":"...nội dung không rỗng..."} và trả
 {"questionId":"...","question":"...","options":["...","...","...","..."],"correctIndex":0,"explanation":"..."}.
 
-correctIndex dùng chỉ số 0 tới 3. Bốn lựa chọn tương ứng A tới D.
-Android có connect timeout 8 giây và read timeout 255 giây.
-Mỗi lượt FOSTA có timeout 120 giây. Server xử lý một tác vụ tạo câu tại một thời điểm.
-
-Lượt 1 chọn ý hỏi, answer_span và một trích dẫn liên tục từ một đoạn đã đánh số.
-Lượt 2 kiểm tra ý đã chọn trong prompt rồi tạo một câu với bốn lựa chọn.
-Sau từng lượt, Python kiểm tra JSON, số đoạn, trích dẫn nguyên văn, độ dài và đáp án.
-Validator còn chặn lựa chọn trùng, kiểu dữ liệu sai hoặc đáp án trôi khỏi answer_span.
-Hai lượt này là chọn ý rồi tạo câu có kiểm tra. Validator chủ yếu xác minh cấu trúc và trích dẫn.
-Chất lượng suy luận và tính duy nhất của đáp án vẫn cần được đánh giá bằng cách đọc mẫu.
-Prompt nằm ở backend/prompts/select_en.txt và backend/prompts/generate_en.txt.
+Một lượt model chọn ý và tạo câu, kèm trích dẫn để Python kiểm tra với nội dung gốc.
+Prompt giới hạn độ dài câu hỏi, lựa chọn, giải thích và dẫn chứng.
+Client dừng output vượt 4096 ký tự. Fast dùng Responses streaming, reasoning medium.
+Có thể chọn --thinking low để so sánh. gpt-6.2-sol không nhận --thinking none.
+Android có connect timeout 8 giây và read timeout 135 giây; FOSTA timeout 120 giây.
+Server giữ giới hạn một tác vụ AI đồng thời và 30 lượt/giờ, tính cả lượt bị lỗi.
 
 6. Điểm nối với các bạn trong nhóm
 
 ReadingBookRoute có callback onQuizAnswered(questionId, isCorrect), gọi một lần khi nộp đáp án.
-Sơn/Phúc nối callback này vào cơ chế coin và streak đã có của app.
+MainActivity chuyển kết quả sang RewardViewModel, HabitViewModel và ChallengeViewModel.
 Quy tắc liên quan là đúng +15 coin, sai +0, câu đúng dùng cho điều kiện Normal Mode/Normal Stage.
 Reading Stage tiếp tục dùng quy tắc riêng của luồng số từ.
-Bản bàn giao cung cấp callback. Việc ghi coin/streak vào DB cần nhóm nối vào dịch vụ tương ứng.
+Thống kê vẫn dùng ReadingTimeRules, tối thiểu 3 giây hoặc 0,1 giây mỗi từ, lấy mốc lớn hơn.
+Quiz dùng đồng hồ riêng 10 giây. Phần văn bản lấy trước để tạo Quiz không được cộng vào số từ đã đọc.
 
 UC-007 hiện mô tả gọi AI sau Next. Long đã chốt gọi nền khi đủ điều kiện và chỉ mở câu ở Next.
 Nhóm cần cập nhật thời điểm gọi AI trong UC-007 để thống nhất với hành vi đã triển khai.
-Ngưỡng đang dùng là 200 từ theo UC-007, với công thức thời gian nêu ở mục 4.
+Quy tắc mới là 10 giây foreground và lấy trước ít nhất 200 từ, như mục 4.
 
 7. Kiểm tra
 
@@ -163,22 +153,22 @@ backend/quiz_validation.py
 backend/prompts/
 backend/test_quiz_validation.py
 
-Dùng git diff origin/master...HEAD để xem các file thêm hoặc sửa trên nhánh AI.
-
 9. Chạy kiểm thử quiz trên Android
 
-Bộ lọc nhận chỉ dẫn mục lục trong OPF, kể cả tham chiếu có fragment. Mục lục
-vẫn hiển thị trong reader và không được đưa vào đoạn gửi tới Python.
+Build APK và APK kiểm thử bằng lệnh ở mục 7, cài cả hai trên emulator.
+Chạy bộ test giao diện với model giả lập ngay trong test, không cần API key.
 
-Để chạy các bài kiểm thử quiz trên emulator, mở PowerShell tại thư mục gốc
-và khởi động server kiểm thử bằng python .\backend\quiz_capture_server.py.
-Server dùng cổng 18081 và trả câu hỏi cố định. Dùng PowerShell thứ hai để cài APK kiểm thử đã build ở mục 7.
-
-    adb -s emulator-5554 reverse tcp:8000 tcp:18081
     adb -s emulator-5554 install -r .\app\build\outputs\apk\debug\app-debug.apk
     adb -s emulator-5554 install -r .\app\build\outputs\apk\androidTest\debug\app-debug-androidTest.apk
-    adb -s emulator-5554 shell am instrument -w -e quizBridge true com.example.bookquest.test/androidx.test.runner.AndroidJUnitRunner
-    adb -s emulator-5554 reverse --remove tcp:8000
+    adb -s emulator-5554 shell am instrument -w -e class com.example.bookquest.ui.reading.QuizReaderTest com.example.bookquest.test/androidx.test.runner.AndroidJUnitRunner
 
-Thay adb bằng đường dẫn tới adb.exe nếu lệnh chưa có trong PATH. Dừng server
-kiểm thử bằng Ctrl+C. Để thử AI thật, chạy lại bước 2 và chuyển tiếp tới cổng 8000.
+Test kiểm tra thời gian foreground, trang cuối, retry tự động và lật trang trong lúc chờ.
+Unit test kiểm tra đoạn A lỗi, tiến độ mới tạo B, tránh trùng, đóng/đổi sách và chấm một lần.
+
+Để chạy cả bài HTTP, dùng bản build trỏ tới http://127.0.0.1:8000 ở mục 7.
+Mở cửa sổ riêng và chạy python backend/quiz_capture_server.py --port 18081.
+Sau đó chạy các lệnh sau trên máy ảo thử nghiệm.
+
+    adb -s emulator-5554 reverse tcp:8000 tcp:18081
+    adb -s emulator-5554 shell am instrument -w -e quizBridge true -e class com.example.bookquest.ui.reading.QuizReaderTest com.example.bookquest.test/androidx.test.runner.AndroidJUnitRunner
+    adb -s emulator-5554 reverse --remove tcp:8000

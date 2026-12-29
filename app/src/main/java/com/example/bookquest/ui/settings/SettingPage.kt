@@ -123,7 +123,7 @@ fun SettingPage(
 }
 
 @Composable
-private fun CoinBadge(coinBalance: Int) {
+internal fun CoinBadge(coinBalance: Int) {
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.secondaryContainer
