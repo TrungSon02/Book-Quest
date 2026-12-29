@@ -4,8 +4,6 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
 import data.dao.BookDao
 import data.dao.BookPurchaseDao
 import data.dao.ChallengeDao
@@ -52,7 +50,7 @@ import data.dao.HabitDao
         DailyChallengeEntity::class,
         UserDailyChallengeEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -69,14 +67,6 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         @Volatile private var instance: AppDatabase? = null
 
-        val MIGRATION_8_9 = object : Migration(8, 9) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
-                    "ALTER TABLE books ADD COLUMN price INTEGER NOT NULL DEFAULT 0"
-                )
-            }
-        }
-
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(
                 context.applicationContext,
@@ -84,7 +74,6 @@ abstract class AppDatabase : RoomDatabase() {
                 "bookquest.db"
             )
                 .createFromAsset("database/bookquest.db")
-                .addMigrations(MIGRATION_8_9)
                 .fallbackToDestructiveMigration(true)
                 .build()
                 .also { instance = it }

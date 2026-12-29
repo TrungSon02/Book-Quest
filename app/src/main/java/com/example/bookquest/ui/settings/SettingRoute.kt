@@ -101,8 +101,8 @@ fun SettingRoute(
                 userId = userId,
                 onBack = { destination = SettingDestination.Main }
             )
-            SettingDestination.Shop -> PlaceholderPage(
-                title = "Shop",
+            SettingDestination.Shop -> ShopPage(
+                userId = userId,
                 onBack = { destination = SettingDestination.Main }
             )
             SettingDestination.CoinHistory -> CoinHistoryPage(

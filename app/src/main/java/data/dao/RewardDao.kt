@@ -2,10 +2,10 @@ package data.dao
 
 import androidx.room.ColumnInfo
 import androidx.room.Dao
-import androidx.room.Query
-import androidx.room.Transaction
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
 import data.CoinRules
 import data.StreakRules
 import data.entity.CoinTransactionEntity
@@ -17,7 +17,9 @@ data class StreakState(
     @ColumnInfo(name = "current_reading_streak") val currentStreak: Int,
     @ColumnInfo(name = "longest_streak") val longestStreak: Int,
     @ColumnInfo(name = "last_day_streak_claimed") val lastClaimedDay: String?,
-    @ColumnInfo(name = "timezone") val timezone: String
+    @ColumnInfo(name = "timezone") val timezone: String,
+    @ColumnInfo(name = "streak_savers") val savers: Int,
+    @ColumnInfo(name = "habit_21d_enabled") val habitMode: Boolean
 )
 
 // What a streak claim gave the user (the reward notification will use this)
@@ -29,7 +31,8 @@ data class StreakReward(
 // Everything one correct answer gave the user
 data class AnswerReward(
     val questionCoins: Int,
-    val streak: StreakReward?
+    val streak: StreakReward?,
+    val saversUsed: Int = 0
 )
 
 @Dao
@@ -37,7 +40,8 @@ interface RewardDao {
 
     @Query(
         """
-        SELECT current_reading_streak, longest_streak, last_day_streak_claimed, timezone
+        SELECT current_reading_streak, longest_streak, last_day_streak_claimed, timezone,
+               streak_savers, habit_21d_enabled
         FROM users
         WHERE user_id = :userId
         """
@@ -85,16 +89,62 @@ interface RewardDao {
         return StreakReward(streak = claim.newStreak, coinsEarned = coins)
     }
 
-    // Called when the user logs in: a missed day ends the streak
-    @Transaction
-    suspend fun refreshStreak(userId: Long) {
-        val state = getStreakState(userId) ?: return
-        val today = StreakRules.today(state.timezone)
-        val lastClaimedDay = StreakRules.parseDay(state.lastClaimedDay)
+    @Query(
+        """
+        UPDATE users
+        SET streak_savers = streak_savers - :used,
+            last_day_streak_claimed = :day
+        WHERE user_id = :userId
+        """
+    )
+    suspend fun spendSavers(userId: Long, used: Int, day: String)
 
-        if (state.currentStreak > 0 && StreakRules.isBroken(lastClaimedDay, today)) {
-            resetStreak(userId)
+    // Handles missed days: uses Streak Savers if they cover all of them,
+    // otherwise ends the streak. Returns the number of savers used.
+    @Transaction
+    suspend fun refreshStreak(userId: Long): Int {
+        val state = getStreakState(userId) ?: return 0
+        val today = StreakRules.today(state.timezone)
+        val last = StreakRules.parseDay(state.lastClaimedDay)
+
+        if (state.currentStreak == 0 || !StreakRules.isBroken(last, today)) return 0
+
+        // Savers work in Normal Mode only
+        if (last != null && !state.habitMode) {
+            val missed = (today.toEpochDay() - last.toEpochDay() - 1).toInt()
+            if (missed <= state.savers) {
+                spendSavers(userId, missed, today.minusDays(1).toString())
+                return missed
+            }
         }
+
+        resetStreak(userId)
+        return 0
+    }
+
+    @Query(
+        """
+        UPDATE users
+        SET coin_balance = coin_balance - :price,
+            streak_savers = streak_savers + 1
+        WHERE user_id = :userId AND coin_balance >= :price
+        """
+    )
+    suspend fun payForSaver(userId: Long, price: Int): Int
+
+    // Returns false if the user does not have enough coins
+    @Transaction
+    suspend fun buySaver(userId: Long, price: Int): Boolean {
+        if (payForSaver(userId, price) != 1) return false
+
+        insertTransaction(
+            CoinTransactionEntity(
+                userId = userId,
+                amount = -price,
+                description = "Bought a Streak Saver"
+            )
+        )
+        return true
     }
 
     @Insert
@@ -104,7 +154,7 @@ interface RewardDao {
     suspend fun addToBalance(userId: Long, amount: Int)
 
     // Records the transaction and adds the coins in ONE database transaction:
-// either both happen or neither does (UC-009, coin balance update failure)
+    // either both happen or neither does (UC-009, coin balance update failure)
     @Transaction
     suspend fun earnCoins(userId: Long, amount: Int, description: String) {
         require(amount > 0) { "Earned coins must be positive" }
@@ -123,12 +173,15 @@ interface RewardDao {
     // All of it is one transaction: if anything fails, nothing is saved.
     @Transaction
     suspend fun rewardCorrectAnswer(userId: Long): AnswerReward {
+        // Settle missed days first, so savers apply before today's claim
+        val used = refreshStreak(userId)
         earnCoins(userId, CoinRules.QUESTION_REWARD, "Correct answer")
         val streakReward = claimTodayStreak(userId)
 
         return AnswerReward(
             questionCoins = CoinRules.QUESTION_REWARD,
-            streak = streakReward
+            streak = streakReward,
+            saversUsed = used
         )
     }
 
@@ -139,10 +192,10 @@ interface RewardDao {
     // Newest first. Two rewards saved in the same second are ordered by their id.
     @Query(
         """
-    SELECT * FROM coin_transactions
-    WHERE user_id = :userId
-    ORDER BY transaction_at DESC, transaction_id DESC
-    """
+        SELECT * FROM coin_transactions
+        WHERE user_id = :userId
+        ORDER BY transaction_at DESC, transaction_id DESC
+        """
     )
     fun observeTransactions(userId: Long): Flow<List<CoinTransactionEntity>>
 }
