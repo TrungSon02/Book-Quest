@@ -26,7 +26,9 @@ class QuizRulesTest {
             val asset = File("src/main/assets/book_data/$name")
             ZipFile(asset).use { archive ->
                 val frontMatter = archive.entries().asSequence().filter {
-                    Regex("(?i)(preface|copyright|toc)[^/]*\\.x?html$").containsMatchIn(it.name)
+                    // The replacement Psychology of Money EPUB uses numbered files for its TOC.
+                    (name == "09-psychology-of-money.epub" && it.name == "OEBPS/Text/chapter0000_split_003.html") ||
+                        Regex("(?i)(preface|copyright|toc)[^/]*\\.x?html$").containsMatchIn(it.name)
                 }.toList()
                 assertTrue("Missing real fixtures in $name", frontMatter.isNotEmpty())
                 frontMatter.forEach { entry ->
@@ -55,6 +57,13 @@ class QuizRulesTest {
         }
         assertNotNull("Peter Pan's first story chapter must remain readable", story)
         assertTrue("A chapter linked from TOC must remain quiz eligible", story!!.quizEligible)
+    }
+
+    @Test fun internalLinksDoNotExcludeAChapterWithProse() {
+        val html = """<p><a href="a.html">One</a> <a href="b.html">Two</a></p><p>Story text.</p>"""
+        assertTrue(QuizSections.read(html, "chapter.html", null, false).any {
+            it.eligible && "Story text." in it.text
+        })
     }
 
     @Test fun earlyNextAndReflowDoNotInflateWordCount() {
