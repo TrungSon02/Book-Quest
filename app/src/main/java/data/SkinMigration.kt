@@ -3,8 +3,13 @@ package data
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-// Two local v9 builds each introduced a different column. Preserve either one.
-class SkinMigration(from: Int) : Migration(from, 10) {
+// v9 builds each introduced a different column. The two v10 builds have
+// different Room identities and ship different catalogs, so both need v11.
+class SkinMigration private constructor(from: Int) : Migration(from, 11) {
+    companion object {
+        val supported = arrayOf(SkinMigration(8), SkinMigration(9), SkinMigration(10))
+    }
+
     override fun migrate(db: SupportSQLiteDatabase) {
         fun hasColumn(table: String, column: String) =
             db.query("SELECT * FROM $table LIMIT 0").use { it.getColumnIndex(column) >= 0 }
@@ -15,7 +20,8 @@ class SkinMigration(from: Int) : Migration(from, 10) {
         if (!hasColumn("books", "price")) {
             db.execSQL("ALTER TABLE books ADD COLUMN price INTEGER NOT NULL DEFAULT 0")
         }
-        // Present in the bundled v8 asset, but absent in some Room-created databases.
+        addPaidBooksIfMissing(db)
+        // Present in the bundled asset, but absent in some Room-created databases.
         db.execSQL("""
             CREATE TABLE IF NOT EXISTS app_skins (
                 skin_id INTEGER PRIMARY KEY AUTOINCREMENT,

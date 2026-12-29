@@ -25,8 +25,8 @@ data class BookEntity(
     @ColumnInfo(name = "word_count") val wordCount: Int,
     @ColumnInfo(name = "cover_image_url") val coverPath: String,
     @ColumnInfo(name = "publication_date") val publicationDate: String,
-    @ColumnInfo(name = "price", defaultValue = "0") val price: Int = 0,
-    @ColumnInfo(name = "created_at", defaultValue = "CURRENT_TIMESTAMP") val createdAt: String
+    @ColumnInfo(name = "created_at", defaultValue = "CURRENT_TIMESTAMP") val createdAt: String,
+    @ColumnInfo(name = "price", defaultValue = "0") val price: Int = 0
 )
 
 @Entity(

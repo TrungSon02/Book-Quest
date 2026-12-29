@@ -95,9 +95,8 @@ fun SettingRoute(
                 userId = userId,
                 onBack = { destination = SettingDestination.Main }
             )
-            SettingDestination.Shop -> SkinShop(
+            SettingDestination.Shop -> ShopPage(
                 userId = userId,
-                balance = account.coinBalance,
                 onSkins = { destination = SettingDestination.Skins },
                 onBack = { destination = SettingDestination.Main }
             )

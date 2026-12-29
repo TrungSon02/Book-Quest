@@ -32,7 +32,7 @@ class SkinDaoTest {
             }
         }
         return Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(SkinMigration(8), SkinMigration(9)).build().also { handle = it }
+            .addMigrations(*SkinMigration.supported).build().also { handle = it }
     }
 
     @After fun cleanup() {
@@ -105,11 +105,45 @@ class SkinDaoTest {
         assertEquals(150, db.userDao().getUserById(id)!!.coinBalance)
     }
 
-    private fun verifyUpgrade(table: String, column: String) {
+    private fun copyVersion8() {
         path.parentFile!!.mkdirs()
-        context.assets.open("database/bookquest.db").use { src ->
+        val testAssets = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().context.assets
+        testAssets.open("database/bookquest-v8.db").use { src ->
             path.outputStream().use { src.copyTo(it) }
         }
+    }
+
+    @Test fun legacyCatalogGetsBothSkinsAndPaidBooks() = runBlocking {
+        copyVersion8()
+        val db = open()
+        val id = db.user(625)
+        assertEquals(5, db.skinDao().observeSkins(id).first().size)
+        assertTrue(db.bookPurchaseDao().purchaseBook(id, 23) is BookPurchaseResult.Success)
+        assertTrue(db.rewardDao().buySaver(id, CoinRules.STREAK_SAVER_PRICE))
+        assertEquals(PurchaseResult.UNLOCKED, db.skinDao().purchase(id, 2, 100))
+        assertEquals(0, db.userDao().getUserById(id)!!.coinBalance)
+        assertEquals(3, db.count(id))
+    }
+
+    @Test fun skinVersion10RetainsActiveSkinAndBalance() = runBlocking {
+        copyVersion8()
+        SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            it.execSQL("ALTER TABLE users ADD COLUMN streak_savers INTEGER NOT NULL DEFAULT 0")
+            it.execSQL("ALTER TABLE books ADD COLUMN price INTEGER NOT NULL DEFAULT 0")
+            it.execSQL("INSERT INTO users(user_id,username,email,password_hash,english_level,timezone,account_role,coin_balance) VALUES (1,'upgrade','up@example.org','x','B1','UTC','learner',321)")
+            it.execSQL("INSERT INTO app_skins VALUES (2,'Forest',100,'skin_forest')")
+            it.execSQL("INSERT INTO user_app_skins VALUES (1,2,1)")
+            it.version = 10
+        }
+        val db = open()
+        assertEquals("skin_forest", db.skinDao().observeActive(1).first())
+        assertEquals(1, db.skinDao().observeSkins(1).first().count { it.active })
+        assertEquals(321, db.userDao().getUserById(1)!!.coinBalance)
+        assertEquals(1000, db.bookPurchaseDao().getBookById(21)!!.price)
+    }
+
+    private fun verifyUpgrade(table: String, column: String) {
+        copyVersion8()
         SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READWRITE).use {
             it.execSQL("INSERT INTO users(username,email,password_hash,english_level,timezone,account_role,coin_balance) VALUES ('upgrade','up@example.org','x','B1','UTC','learner',321)")
             it.execSQL("ALTER TABLE $table ADD COLUMN $column INTEGER NOT NULL DEFAULT 0")
@@ -117,6 +151,10 @@ class SkinDaoTest {
             it.version = 9
         }
         val sql = open().openHelper.readableDatabase
+        sql.query("SELECT COUNT(*) FROM books WHERE book_id IN (21,22,23) AND price > 0").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(3, it.getInt(0))
+        }
         sql.query("SELECT $column FROM $table LIMIT 1").use {
             assertTrue(it.moveToFirst())
             assertEquals(7, it.getInt(0))

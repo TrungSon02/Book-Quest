@@ -23,6 +23,7 @@ enum class EnglishLevel(val label: String) {
     ]
 )
 data class UserEntity(
+    @ColumnInfo(name = "streak_savers", defaultValue = "0") val streakSavers: Int = 0,
     @PrimaryKey(autoGenerate = true) @ColumnInfo(name = "user_id") val id: Long? = null,
     val username: String,
     val email: String,
@@ -31,13 +32,13 @@ data class UserEntity(
     val timezone: String = "UTC",
     @ColumnInfo(name = "account_role") val accountRole: String = "learner",
     @ColumnInfo(name = "coin_balance", defaultValue = "0") val coinBalance: Int = 0,
-    @ColumnInfo(name = "streak_savers", defaultValue = "0") val streakSavers: Int = 0,
     @ColumnInfo(name = "current_reading_streak", defaultValue = "0") val currentReadingStreak: Int = 0,
     @ColumnInfo(name = "longest_streak", defaultValue = "0") val longestStreak: Int = 0,
     @ColumnInfo(name = "last_day_streak_claimed") val lastDayStreakClaimed: String? = null,
     @ColumnInfo(name = "habit_21d_enabled", defaultValue = "0") val habit21dEnabled: Boolean = false,
     @ColumnInfo(name = "reminder_time", defaultValue = "'17:00'") val reminderTime: String = "17:00",
     @ColumnInfo(name = "created_at", defaultValue = "CURRENT_TIMESTAMP") val createdAt: String = ""
+
 )
 
 @Entity(

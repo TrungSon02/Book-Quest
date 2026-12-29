@@ -113,9 +113,14 @@ private fun BookQuestContent(openHome: Int, session: MutableState<Long?>) {
     val context = LocalContext.current
 
     // When the user logs in, a missed day ends their streak
+    // When the user logs in, a missed day ends their streak, unless Streak Savers protect it
     LaunchedEffect(currentUserId) {
         try {
-            AppDatabase.get(context).rewardDao().refreshStreak(currentUserId)
+            val used = AppDatabase.get(context).rewardDao().refreshStreak(currentUserId)
+            if (used > 0) {
+                rewardViewModel.addNotice("Used $used Streak Saver(s). Your streak is protected.")
+            }
+
             ReminderUser.save(context, currentUserId)
             AppDatabase.get(context).userDao().getUserById(currentUserId)?.let {
                 ReminderScheduler.schedule(context, it.reminderTime, it.timezone, ExistingWorkPolicy.KEEP)
@@ -219,7 +224,10 @@ private fun BookQuestContent(openHome: Int, session: MutableState<Long?>) {
             0 -> HomePage(
                 modifier = Modifier.padding(innerPadding),
                 userId = currentUserId,
-                onBookClick = { bookId -> selectedBookId = bookId }
+                onBookClick = { bookId -> selectedBookId = bookId },
+                onPurchaseNotice = { message, isError ->
+                    rewardViewModel.addNotice(message, isError)
+                }
             )
             1 -> SettingTab(
                 userId = currentUserId,

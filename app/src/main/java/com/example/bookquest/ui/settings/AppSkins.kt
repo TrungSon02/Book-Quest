@@ -58,23 +58,15 @@ private fun Landscape(image: String, height: Int) {
 }
 
 @Composable
-internal fun SkinShop(userId: Long, balance: Int, onSkins: () -> Unit, onBack: () -> Unit) {
-    val context = LocalContext.current
-    val active by remember(userId) {
-        AppDatabase.get(context).skinDao().observeActive(userId)
-    }.collectAsState(null)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Header("Shop", balance, onBack)
-        Card(onClick = onSkins, modifier = Modifier.padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(22.dp)) {
-            Landscape(active ?: "skin_default", 155)
-            Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("App Skins", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("Choose a look for your library.", style = MaterialTheme.typography.bodyMedium)
-                }
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+internal fun SkinShopCard(active: String?, onSkins: () -> Unit) {
+    Card(onClick = onSkins, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
+        Landscape(active ?: "skin_default", 155)
+        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("App Skins", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Choose a look for your library.", style = MaterialTheme.typography.bodyMedium)
             }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
         }
     }
 }

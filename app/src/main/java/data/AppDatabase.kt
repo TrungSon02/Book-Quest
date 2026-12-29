@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import data.dao.BookDao
+import data.dao.BookPurchaseDao
 import data.dao.ChallengeDao
 import data.dao.ReadingDao
 import data.dao.ReadingStatisticsDao
@@ -54,11 +55,12 @@ import data.entity.UserAppSkin
         DailyChallengeEntity::class,
         UserDailyChallengeEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun bookDao(): BookDao
+    abstract fun bookPurchaseDao(): BookPurchaseDao
     abstract fun userDao(): UserDao
     abstract fun readingDao(): ReadingDao
     abstract fun readingStatisticsDao(): ReadingStatisticsDao
@@ -78,7 +80,7 @@ abstract class AppDatabase : RoomDatabase() {
                 "bookquest.db"
             )
                 .createFromAsset("database/bookquest.db")
-                .addMigrations(SkinMigration(8), SkinMigration(9))
+                .addMigrations(*SkinMigration.supported)
                 .build()
                 .also { instance = it }
         }

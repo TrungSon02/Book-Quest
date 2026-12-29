@@ -17,6 +17,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.util.UUID
@@ -27,7 +28,7 @@ class AppSkinsTest {
     private val name = "skin-ui-${UUID.randomUUID()}.db"
     private val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
         .createFromAsset("database/bookquest.db")
-        .addMigrations(SkinMigration(8), SkinMigration(9)).build()
+        .addMigrations(*SkinMigration.supported).build()
 
     @After fun close() {
         compose.runOnIdle { db.close() }
@@ -38,14 +39,34 @@ class AppSkinsTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun openShop(): Long {
-        val id = runBlocking {
-            db.userDao().insertUser(UserEntity(username = "skinUI", email = "skinUI@example.org",
-                passwordHash = "test", englishLevel = "B1", coinBalance = 350)).also {
-                db.skinDao().ensureDefault(it)
-                db.skinDao().purchase(it, 2, 100)
+    private fun createUser(): Long = runBlocking {
+        db.userDao().insertUser(UserEntity(username = "skinUI", email = "skinUI@example.org",
+            passwordHash = "test", englishLevel = "B1", coinBalance = 350)).also {
+            db.skinDao().ensureDefault(it)
+            db.skinDao().purchase(it, 2, 100)
+        }
+    }
+
+    @Test fun shopKeepsBothProductsAndUpdatesTheSharedBalance() {
+        val id = createUser()
+        var opened = false
+        compose.setContent {
+            BookQuestTheme {
+                ShopPage(id, onSkins = { opened = true }, onBack = {}, database = db)
             }
         }
+        waitFor("Your coins: 250")
+        compose.onNodeWithText("Streak Saver").assertExists()
+        compose.onNodeWithText("Buy").performScrollTo().performClick()
+        compose.onNodeWithText("Confirm").performClick()
+        waitFor("Your coins: 225")
+        compose.onNodeWithText("You own: 1").assertExists()
+        compose.onNodeWithText("App Skins").performScrollTo().performClick()
+        compose.runOnIdle { assertTrue(opened) }
+    }
+
+    private fun openShop(): Long {
+        val id = createUser()
         compose.setContent {
             val user by remember { db.userDao().observeUserById(id) }.collectAsState(null)
             val active by remember { db.skinDao().observeActive(id) }.collectAsState(null)
