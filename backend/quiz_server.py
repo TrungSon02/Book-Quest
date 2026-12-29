@@ -12,11 +12,10 @@ from pathlib import Path
 from threading import BoundedSemaphore
 
 from fosta_api import FostaError, FostaOptions, add_fosta_options, complete
-from quiz_validation import check_quiz, check_selection, parse_result, prepare_passage
+from quiz_validation import check_quiz, parse_result, prepare_passage
 from xingchi_cli import XINGCHI_CLI_MODEL, call_xingchi_cli
 
 ROOT = Path(__file__).resolve().parent
-SELECT = (ROOT / "prompts/select_en.txt").read_text(encoding="utf-8-sig")
 GENERATE = (ROOT / "prompts/generate_en.txt").read_text(encoding="utf-8-sig")
 AVAILABLE = BoundedSemaphore(1)
 
@@ -24,27 +23,19 @@ AVAILABLE = BoundedSemaphore(1)
 def generate(passage, fosta_key=None, fosta_options=FostaOptions(service_tier="fast")):
     paragraphs, numbered = prepare_passage(passage, max_units=len(passage.split()))
 
-    def call(prompt, stage):
-        if not fosta_key:
-            return call_xingchi_cli(XINGCHI_CLI_MODEL, prompt, stage, 120)
+    prompt = GENERATE.replace("{{PASSAGE}}", numbered)
+    if fosta_key:
         started = time.monotonic()
         tier = "unreported"
         try:
             content, tier = complete(prompt, fosta_key, fosta_options)
         finally:
-            print(f"FOSTA {stage}: requested={fosta_options.service_tier} reported={tier}"
+            print(f"FOSTA generate: requested={fosta_options.service_tier} reported={tier}"
                   f" seconds={time.monotonic() - started:.2f}", flush=True)
-        return parse_result(content)
-
-    prompt = SELECT.replace("{{PASSAGE}}", numbered)
-    selected = call(prompt, "select")
-    check_selection(selected, paragraphs)
-    if len(selected["evidence"]["quote"].split()) > 45:
-        raise ValueError("Selected quotation exceeds the prompt limit.")
-    prefix, _, suffix = GENERATE.partition("{{SELECTION}}")
-    prompt = prefix + json.dumps(selected, ensure_ascii=False) + suffix.replace("{{PASSAGE}}", numbered)
-    quiz = call(prompt, "generate")
-    check_quiz(quiz, selected, paragraphs)
+        quiz = parse_result(content)
+    else:
+        quiz = call_xingchi_cli(XINGCHI_CLI_MODEL, prompt, "generate", 120)
+    check_quiz(quiz, paragraphs)
     return {"questionId": str(uuid.uuid4()), "question": quiz["question"], "options": quiz["options"],
             "correctIndex": quiz["correct_index"], "explanation": quiz["explanation"]}
 
@@ -82,8 +73,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError()
             body = json.loads(self.rfile.read(size).decode("utf-8"))
             passage = body.get("passage") if isinstance(body, dict) else None
-            if not isinstance(passage, str) or len(passage.split()) < 200:
-                return self.reply(400, {"error": "Send at least 200 words in passage"})
+            if not isinstance(passage, str) or not passage.strip():
+                return self.reply(400, {"error": "Send nonempty passage text"})
         except (ValueError, RecursionError):
             return self.reply(400, {"error": "Invalid JSON request"})
         if not self.fosta_key and not os.environ.get("XINGCHI_API_KEY", "").strip():
@@ -127,12 +118,16 @@ if __name__ == "__main__":
     Handler.max_quizzes_per_hour = args.max_quizzes_per_hour
     if args.provider == "fosta":
         Handler.fosta_options = FostaOptions(args.model, args.thinking, args.service_tier)
+        try:
+            effort = Handler.fosta_options.effort
+        except ValueError as error:
+            parser.error(str(error))
         Handler.fosta_key = (
             os.environ.get("FOSTA_API_KEY", "").strip() or getpass.getpass("FOSTA API key: ").strip()
         )
         if not Handler.fosta_key:
             parser.error("Missing FOSTA API key.")
-        print(f"FOSTA model: {args.model} | thinking: {args.thinking or 'provider default'}"
+        print(f"FOSTA model: {args.model} | thinking: {effort or 'provider default'}"
               f" | tier requested: {args.service_tier or 'provider default'}", flush=True)
     with ThreadingHTTPServer((args.host, args.port), Handler) as server:
         print(f"Book Quest API ({args.provider}): http://{args.host}:{args.port}/health (Ctrl+C to stop)",

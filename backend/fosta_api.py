@@ -13,6 +13,9 @@ FOSTA_BASE_URL = "https://codex.fosta.app/v1"
 FOSTA_MODEL = "gpt-6.2-sol"
 EFFORTS = ("none", "low", "medium", "high", "xhigh", "max")
 TIERS = ("default", "fast", "ultrafast")
+# Fast returns SSE. Bound the visible answer locally without depending on a
+# gateway-specific token-budget parameter. Quiz JSON is normally well below this.
+MAX_OUTPUT_CHARS = 4096
 
 
 def add_fosta_options(parser: argparse.ArgumentParser) -> None:
@@ -26,6 +29,14 @@ class FostaOptions:
     model: str = FOSTA_MODEL
     thinking: str | None = None
     service_tier: str | None = None
+
+    @property
+    def effort(self):
+        if self.model == FOSTA_MODEL:
+            if self.thinking == "none":
+                raise ValueError(f"{FOSTA_MODEL} requires reasoning effort low or higher.")
+            return self.thinking or "medium"
+        return self.thinking
 
 
 class FostaError(Exception):
@@ -55,6 +66,7 @@ def http_error_detail(error: HTTPError, api_key: str) -> str:
 def read_completion(response):
     if response.headers.get_content_type() != "text/event-stream":
         return json.load(response)
+    output_chars = 0
     for line in response:
         if not line.startswith(b"data:"):
             continue
@@ -65,6 +77,13 @@ def read_completion(response):
         if not isinstance(event, dict):
             raise FostaError("FOSTA returned an invalid stream event.")
         event_type = event.get("type")
+        if event_type == "response.output_text.delta":
+            delta = event.get("delta")
+            if not isinstance(delta, str):
+                raise FostaError("FOSTA returned an invalid text delta.")
+            output_chars += len(delta)
+            if output_chars > MAX_OUTPUT_CHARS:
+                raise FostaError("FOSTA exceeded the quiz output limit.")
         if event_type == "response.completed":
             return event.get("response")
         if event_type in ("response.failed", "response.incomplete", "error"):
@@ -73,6 +92,7 @@ def read_completion(response):
 
 
 def complete(prompt: str, api_key: str, options: FostaOptions = FostaOptions()) -> tuple[str, str]:
+    effort = options.effort
     use_responses = options.service_tier in ("fast", "ultrafast")
     stream = options.service_tier == "fast"
     payload = {"model": options.model, "stream": stream}
@@ -82,13 +102,13 @@ def complete(prompt: str, api_key: str, options: FostaOptions = FostaOptions()) 
         if stream:
             payload["input"] = [{"role": "user", "content": [{"type": "input_text", "text": prompt}]}]
             payload["store"] = False
-        if options.thinking:
-            payload["reasoning"] = {"effort": options.thinking}
+        if effort:
+            payload["reasoning"] = {"effort": effort}
     else:
         route = "/chat/completions"
         payload["messages"] = [{"role": "user", "content": prompt}]
-        if options.thinking:
-            payload["reasoning_effort"] = options.thinking
+        if effort:
+            payload["reasoning_effort"] = effort
     if options.service_tier:
         # Codex sends the Fast tier under its compatible wire name.
         payload["service_tier"] = "priority" if stream else options.service_tier
@@ -134,6 +154,8 @@ def complete(prompt: str, api_key: str, options: FostaOptions = FostaOptions()) 
         raise FostaError("FOSTA response has no completion.") from None
     if not isinstance(content, str) or not content.strip():
         raise FostaError("FOSTA returned an empty answer.")
+    if len(content) > MAX_OUTPUT_CHARS:
+        raise FostaError("FOSTA exceeded the quiz output limit.")
     tier = reported_tier if reported_tier in (*TIERS, "priority", "auto", "flex", "scale") else "unreported"
     return content.replace(api_key, "[REDACTED]"), tier
 
@@ -143,6 +165,10 @@ if __name__ == "__main__":
     add_fosta_options(parser)
     args = parser.parse_args()
     options = FostaOptions(args.model, args.thinking, args.service_tier)
+    try:
+        effort = options.effort
+    except ValueError as error:
+        parser.error(str(error))
     key = os.environ.get("FOSTA_API_KEY", "").strip() or getpass.getpass("FOSTA API key: ").strip()
     if not key:
         raise SystemExit("Missing FOSTA API key.")
@@ -152,5 +178,6 @@ if __name__ == "__main__":
     except (FostaError, TimeoutError) as error:
         raise SystemExit(str(error)) from None
     print(answer)
-    print(f"{options.model} | tier requested: {options.service_tier or 'provider default'}"
+    print(f"{options.model} | thinking: {effort or 'provider default'}"
+          f" | tier requested: {options.service_tier or 'provider default'}"
           f" | tier reported: {tier} | {time.monotonic() - start:.1f}s")

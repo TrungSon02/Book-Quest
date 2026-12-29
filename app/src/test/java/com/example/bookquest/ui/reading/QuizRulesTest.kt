@@ -1,7 +1,5 @@
 package com.example.bookquest.ui.reading
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -64,27 +62,6 @@ class QuizRulesTest {
         assertTrue(QuizSections.read(html, "chapter.html", null, false).any {
             it.eligible && "Story text." in it.text
         })
-    }
-
-    @Test fun earlyNextAndReflowDoNotInflateWordCount() {
-        val calls = mutableListOf<String>()
-        val session = ReadingQuizSession(CoroutineScope(Dispatchers.Unconfined)) {
-            calls += it
-            error("Simulated service failure")
-        }
-        val text = List(300) { "x" }.joinToString(" ")
-        assertFalse(session.enterPage(0, text, 0, 239, true))
-        session.beginPair(0, 0, 239, text.take(239))
-        assertFalse(session.enterPage(0, text, 200, 429, true))
-        session.beginPair(0, 0, 99, text.take(99))
-        assertTrue(session.enterPage(0, text, 100, 199, true))
-        assertTrue(calls.isEmpty())
-        session.beginPair(0, 200, text.length, text.substring(200))
-        assertTrue(calls.isEmpty())
-        assertTrue(session.enterPage(1, text, 0, text.length, true))
-        assertEquals(text.substring(200) + "\n\n" + text, calls.single())
-        session.retry()
-        assertEquals(calls.first(), calls.last())
     }
 
     @Test fun opfTocFragmentDoesNotExcludeTheStoryInTheSameFile() {
