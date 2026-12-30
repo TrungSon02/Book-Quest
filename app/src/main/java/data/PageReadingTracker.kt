@@ -38,7 +38,7 @@ internal class PageReadingTracker(private val onCredit: (Int) -> Unit) {
         if (handle != generation || credited) return null
         val start = runningSince ?: return null
         val current = page ?: return null
-        val remaining = ReadingTimeRules.minimumMillis(current.words) - accrued - (now - start).coerceAtLeast(0L)
+        val remaining = ReadingTimeRules.MIN_PAGE_MILLIS - accrued - (now - start).coerceAtLeast(0L)
         if (remaining > 0) return remaining
         credited = true
         runningSince = null

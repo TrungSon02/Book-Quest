@@ -236,7 +236,6 @@ fun ReadingBookRoute(
         }
     }
     androidx.compose.runtime.DisposableEffect(activity, visitToken, userId, bookId) {
-        sessionTracker.start(visitToken, userId, bookId)
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) wordTracker.pauseCurrent(SystemClock.elapsedRealtime())
             if (event == Lifecycle.Event.ON_STOP || event == Lifecycle.Event.ON_RESUME) {
@@ -336,6 +335,7 @@ fun ReadingBookRoute(
         }
     } else {
         key(bookId) {
+            val bookMissing = currentBook.title == "Book Not Found" && currentBook.author.isEmpty()
             ReaderContent(
                 book = currentBook,
                 onBackClick = leaveReader,
@@ -343,7 +343,12 @@ fun ReadingBookRoute(
                 session = quizModel.session,
                 onQuizAnswered = onQuizAnswered,
                 initialPosition = currentPosition.position,
-                wordTracker = if (currentBook.title == "Book Not Found" && currentBook.author.isEmpty()) null else wordTracker,
+                wordTracker = if (bookMissing) null else wordTracker,
+                // The session clock starts here, so opening and loading the EPUB never counts.
+                // Calling it again (rotation, next chapter) is ignored for the same visit.
+                onPageReady = {
+                    if (!bookMissing) sessionTracker.start(visitToken, userId, bookId)
+                },
                 onProgressChanged = { position, percent ->
                     readingViewModel.saveProgress(userId, bookId, position, percent)
                 }
@@ -376,6 +381,7 @@ internal fun ReaderContent(
     onQuizAnswered: (String, Boolean) -> Unit,
     initialPosition: ReadingPosition? = null,
     wordTracker: data.PageReadingTracker? = null,
+    onPageReady: () -> Unit = {},
     onProgressChanged: (ReadingPosition, Double) -> Unit = { _, _ -> }
 ) {
     var chapterIndex by rememberSaveable { mutableIntStateOf(initialPosition?.chapterIndex ?: 0) }
@@ -427,6 +433,9 @@ internal fun ReaderContent(
     }
 
     var layoutReady by remember(safeChapterIndex) { mutableStateOf(false) }
+    LaunchedEffect(layoutReady) {
+        if (layoutReady) onPageReady()
+    }
     val totalPages = dynamicPages.size.coerceAtLeast(1)
     val safePageIndex = pageIndex.coerceIn(0, totalPages - 1)
     // How much of the whole book has been read, up to the END of the current page.

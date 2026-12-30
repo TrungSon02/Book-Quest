@@ -1,6 +1,6 @@
 package data
 
-/** Statistics credit words by page length. Quiz timing is separate (ReadingQuizSession.READ_MILLIS). */
+/** One rule for both features: a page counts after 10 seconds on screen (AI questions and statistics). */
 object ReadingTimeRules {
-    fun minimumMillis(words: Int): Long = maxOf(3000L, words.coerceAtLeast(0) * 100L)
+    const val MIN_PAGE_MILLIS = 10_000L
 }

@@ -1,6 +1,8 @@
 package data
 
 import data.dao.HabitDao
+import data.dao.RewardDao
+import data.dao.StreakReward
 import data.dao.UserDao
 import data.entity.HabitProgressEntity
 import data.entity.UserEntity
@@ -28,7 +30,10 @@ sealed interface HabitUiState {
 class HabitRepository(
     private val userDao: UserDao,
     private val habitDao: HabitDao,
-    private val store: HabitDayStore
+    private val rewardDao: RewardDao,
+    private val store: HabitDayStore,
+    // Runs the block in one database transaction
+    private val inTransaction: suspend (suspend () -> Unit) -> Unit
 ) {
     private val lock = Mutex()
 
@@ -90,7 +95,7 @@ class HabitRepository(
                 !alreadyDone &&
                 qualifies(synced.today)
             ) {
-                notices += complete(userId, state, synced.today)
+                notices.addAll(complete(userId, state, synced.today))
             }
 
             notices
@@ -111,6 +116,7 @@ class HabitRepository(
         }
 
         if (row == null || row.status == HabitStatus.COMPLETED.name) {
+            store.clear(userId)
             val fresh = HabitRules.newProgram()
             habitDao.saveProgress(fresh.toEntity(userId))
             store.setAnchor(userId, today.minusDays(1))
@@ -140,12 +146,22 @@ class HabitRepository(
         return Synced(today, updated, notices)
     }
 
-    private suspend fun complete(userId: Long, state: HabitState, today: LocalDate): String {
+    private suspend fun complete(userId: Long, state: HabitState, today: LocalDate): List<String> {
         val next = HabitRules.completeDay(state)
-        val rewarded = habitDao.saveAdvance(next.toEntity(userId))
+        var rewarded = false
+        var streak: StreakReward? = null
+
+        // Program progress, streak, daily activity and coins are saved together or not at all
+        inTransaction {
+            rewarded = habitDao.saveAdvance(next.toEntity(userId))
+            // The Normal stage claims its streak with the correct answer (RewardDao)
+            if (state.stage != HabitStage.NORMAL) {
+                streak = rewardDao.claimTodayStreak(userId)
+            }
+        }
         store.setAnchor(userId, today)
 
-        return when {
+        val progressNotice = when {
             next.status == HabitStatus.COMPLETED && rewarded ->
                 "+${HabitRules.COMPLETION_COINS} coins · ${HabitRules.COMPLETION_DESCRIPTION}"
             next.status == HabitStatus.COMPLETED ->
@@ -155,6 +171,10 @@ class HabitRepository(
             else ->
                 "Day ${state.day} of ${HabitRules.DAYS_PER_STAGE} complete · ${state.stage.label}"
         }
+        val streakNotice = streak?.takeIf { it.coinsEarned > 0 }?.let {
+            "+${it.coinsEarned} coins · Reading streak: ${it.streak} days"
+        }
+        return listOfNotNull(progressNotice, streakNotice)
     }
 }
 

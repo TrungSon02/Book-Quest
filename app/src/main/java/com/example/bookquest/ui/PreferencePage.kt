@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import data.AppDatabase
+import data.HabitDayStore
 import data.entity.EnglishLevel
 import kotlinx.coroutines.launch
 
@@ -45,12 +46,17 @@ import kotlinx.coroutines.launch
 fun PreferencePage(
     userId: Long,
     modifier: Modifier = Modifier,
-    onFinished: () -> Unit = {}
+    onFinished: (saved: Boolean) -> Unit = {}
 ){
     var level by rememberSaveable { mutableStateOf<EnglishLevel?>(null) }
     var habitMode by rememberSaveable { mutableStateOf(true) } //on by default for new users
     var selectedGenreIds by rememberSaveable { mutableStateOf<Set<Long>>(emptySet()) }
     var loaded by rememberSaveable { mutableStateOf(false) }
+
+    // What the database held when the page opened (nothing yet for a first-time user)
+    var savedLevel by rememberSaveable { mutableStateOf<EnglishLevel?>(null) }
+    var savedHabitMode by rememberSaveable { mutableStateOf(true) }
+    var savedGenres by rememberSaveable { mutableStateOf<Set<Long>>(emptySet()) }
 
     var levelError by remember { mutableStateOf<String?>(null) }
     var genreError by remember { mutableStateOf<String?>(null) }
@@ -86,6 +92,10 @@ fun PreferencePage(
                 level = EnglishLevel.entries.firstOrNull { it.name == user?.englishLevel }
                 habitMode = user?.habit21dEnabled ?: true
                 selectedGenreIds = savedGenreIds.toSet()
+
+                savedLevel = level
+                savedHabitMode = habitMode
+                savedGenres = selectedGenreIds
             }
 
             loaded = true
@@ -167,18 +177,27 @@ fun PreferencePage(
                 levelError = if (chosenLevel == null) "Please select an English level" else null
                 genreError = if (selectedGenreIds.isEmpty()) "Please select at least one preferred genre" else null
 
-                if (chosenLevel != null && selectedGenreIds.isNotEmpty()) {
+                val hasChanges = chosenLevel != savedLevel ||
+                        habitMode != savedHabitMode ||
+                        selectedGenreIds != savedGenres
+
+                if (chosenLevel != null && selectedGenreIds.isNotEmpty() && !hasChanges) {
+                    // Nothing changed: leave the database alone
+                    onFinished(false)
+                } else if (chosenLevel != null && selectedGenreIds.isNotEmpty()) {
                     scope.launch {
                         isSaving = true
                         saveError = null
                         try {
-                            preferenceDao.savePreferences(
+                            val habitChanged = preferenceDao.savePreferences(
                                 userId = userId,
                                 level = chosenLevel.name,
                                 habitMode = habitMode,
                                 genreIds = selectedGenreIds.toList()
                             )
-                            onFinished()
+                            // Forget the old program's last completed day and word count
+                            if (habitChanged) HabitDayStore(context).clear(userId)
+                            onFinished(true)
                         } catch (e: Exception) {
                             saveError = "Preferences could not be saved. Please try again."
                         }
@@ -186,7 +205,7 @@ fun PreferencePage(
                     }
                 }
             },
-            enabled = !isSaving,
+            enabled = loaded && !isSaving,
             modifier = Modifier.fillMaxWidth().height(52.dp)
         ) {
             if (isSaving) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)

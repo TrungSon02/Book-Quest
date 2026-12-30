@@ -197,7 +197,7 @@ internal class ReadingQuizSession(
     }
 
     companion object {
-        const val READ_MILLIS = 10_000L
+        const val READ_MILLIS = data.ReadingTimeRules.MIN_PAGE_MILLIS
     }
 }
 

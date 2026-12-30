@@ -7,12 +7,14 @@ import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -28,10 +30,13 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.work.ExistingWorkPolicy
 import com.example.bookquest.reminder.EXTRA_OPEN_HOME
@@ -83,7 +88,8 @@ fun BookQuestApp(openHome: Int = 0) {
 @Composable
 private fun BookQuestContent(openHome: Int, session: MutableState<Long?>) {
     var authenticatedUserId by session
-    var needsPreferences by rememberSaveable { mutableStateOf(false) }
+    // null = not checked yet for the logged-in user
+    var needsPreferences by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var selectedBookId by rememberSaveable { mutableStateOf<Long?>(null) }
     var editingPreferences by rememberSaveable { mutableStateOf(false) }
@@ -99,11 +105,9 @@ private fun BookQuestContent(openHome: Int, session: MutableState<Long?>) {
     }
     if (currentUserId == null) {
         AuthRoute(
-            onAuthenticated = { user, isNewUser ->
+            onAuthenticated = { user, _ ->
+                needsPreferences = null
                 authenticatedUserId = user.id
-                // UC-001: new registrations (and unconfigured users) go to Preference Page once implemented;
-                // until then, fall back directly to HomePage.
-                needsPreferences = isNewUser
                 selectedTab = 0
                 selectedBookId = null
             }
@@ -132,7 +136,29 @@ private fun BookQuestContent(openHome: Int, session: MutableState<Long?>) {
         }
     }
 
-    if (needsPreferences) {
+    // UC-001: where to go depends on whether preferences were completed, not on new vs existing.
+    // Saving preferences requires a genre, so "has genres" means "completed".
+    LaunchedEffect(currentUserId) {
+        if (needsPreferences != null) return@LaunchedEffect
+
+        needsPreferences = try {
+            AppDatabase.get(context).userDao().getUserGenreIds(currentUserId).isEmpty()
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+
+            Log.e("BookQuestApp", "Could not check the reading preferences", error)
+            true
+        }
+    }
+
+    if (needsPreferences == null) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+
+    if (needsPreferences == true) {
         PreferencePage(
             userId = currentUserId,
             onFinished = {
@@ -147,9 +173,9 @@ private fun BookQuestContent(openHome: Int, session: MutableState<Long?>) {
         BackHandler { editingPreferences = false }
         PreferencePage(
             userId = currentUserId,
-            onFinished = {
+            onFinished = { saved ->
                 editingPreferences = false
-                pendingNotice = "Reading preferences updated"
+                if (saved) pendingNotice = "Reading preferences updated"
             }
         )
         return
@@ -157,8 +183,15 @@ private fun BookQuestContent(openHome: Int, session: MutableState<Long?>) {
 
     LaunchedEffect(currentUserId) {
         challengeViewModel.refresh(currentUserId)
-        habitViewModel.onAppOpened(currentUserId) { message ->
-            rewardViewModel.addNotice(message)
+    }
+
+    // "Open the app" also means coming back to it, for example the next morning
+    val lifecycle = (LocalActivity.current as? ComponentActivity)?.lifecycle
+    LaunchedEffect(currentUserId, lifecycle) {
+        lifecycle?.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            habitViewModel.onAppOpened(currentUserId) { message, isError ->
+                rewardViewModel.addNotice(message, isError)
+            }
         }
     }
 
@@ -185,16 +218,16 @@ private fun BookQuestContent(openHome: Int, session: MutableState<Long?>) {
             onBackClick = { selectedBookId = null },
             onQuizAnswered = { _, correct ->
                 rewardViewModel.onQuestionAnswered(currentUserId, correct)
-                habitViewModel.onQuestionAnswered(currentUserId, correct) { message ->
-                    rewardViewModel.addNotice(message)
+                habitViewModel.onQuestionAnswered(currentUserId, correct) { message, isError ->
+                    rewardViewModel.addNotice(message, isError)
                 }
                 challengeViewModel.onQuestionAnswered(currentUserId, correct) { message, isError ->
                     rewardViewModel.addNotice(message, isError)
                 }
             },
             onWordsRead = { words ->
-                habitViewModel.onWordsRead(currentUserId, words) { message ->
-                    rewardViewModel.addNotice(message)
+                habitViewModel.onWordsRead(currentUserId, words) { message, isError ->
+                    rewardViewModel.addNotice(message, isError)
                 }
                 challengeViewModel.onWordsRead(currentUserId, words) { message, isError ->
                     rewardViewModel.addNotice(message, isError)
@@ -236,7 +269,7 @@ private fun BookQuestContent(openHome: Int, session: MutableState<Long?>) {
                     challengeViewModel.dismissNewChallenge()
                     rewardViewModel.clear()
                     authenticatedUserId = null
-                    needsPreferences = false
+                    needsPreferences = null
                     editingPreferences = false
                     pendingNotice = null
                     selectedBookId = null

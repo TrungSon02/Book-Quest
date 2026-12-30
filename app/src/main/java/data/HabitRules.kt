@@ -33,6 +33,10 @@ object HabitRules {
     const val STAGE_RESET_AFTER_MISSED_DAYS = 2
     const val PROGRAM_RESET_AFTER_MISSED_DAYS = 5
 
+    // BR-002: in the first two stages a correct answer is not what qualifies the streak
+    fun answerQualifiesStreak(habitMode: Boolean, stage: String?): Boolean =
+        !habitMode || stage == HabitStage.NORMAL.name
+
     fun newProgram(): HabitState =
         HabitState(HabitStage.INITIAL, 1, HabitStatus.ACTIVE)
 

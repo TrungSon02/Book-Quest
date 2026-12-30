@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -29,7 +31,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 
 private const val NOTICE_MILLIS = 5_000L
-private const val ERROR_NOTICE_MILLIS = 5_000L
 
 // Connects the banner to the RewardViewModel. Put it on top of the whole app.
 @Composable
@@ -38,10 +39,24 @@ fun RewardBannerHost() {
     val viewModel: RewardViewModel = viewModel()
     val notices by viewModel.notices.collectAsState()
 
-    RewardBanner(
-        notice = notices.firstOrNull(),
-        onDismiss = { noticeId -> viewModel.dismiss(noticeId) }
-    )
+    val notice = notices.firstOrNull()
+    if (notice != null && notice.isError) {
+        // A dialog opens above the question dialog and stays until the user has seen it.
+        // The banner would time out hidden behind it.
+        AlertDialog(
+            onDismissRequest = { viewModel.dismiss(notice.id) },
+            title = { Text("Something went wrong") },
+            text = { Text(notice.message) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.dismiss(notice.id) }) { Text("OK") }
+            }
+        )
+    } else {
+        RewardBanner(
+            notice = notice,
+            onDismiss = { noticeId -> viewModel.dismiss(noticeId) }
+        )
+    }
 }
 
 @Composable
@@ -52,7 +67,7 @@ private fun RewardBanner(
     // After a few seconds, remove this message. Then the next one in the queue appears.
     LaunchedEffect(notice?.id) {
         if (notice != null) {
-            delay(if (notice.isError) ERROR_NOTICE_MILLIS else NOTICE_MILLIS)
+            delay(NOTICE_MILLIS)
             onDismiss(notice.id)
         }
     }
@@ -74,16 +89,8 @@ private fun RewardBanner(
         ) { shownNotice ->
 
             if (shownNotice != null) {
-                val background = if (shownNotice.isError) {
-                    MaterialTheme.colorScheme.errorContainer
-                } else {
-                    MaterialTheme.colorScheme.primaryContainer
-                }
-                val textColor = if (shownNotice.isError) {
-                    MaterialTheme.colorScheme.onErrorContainer
-                } else {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                }
+                val background = MaterialTheme.colorScheme.primaryContainer
+                val textColor = MaterialTheme.colorScheme.onPrimaryContainer
 
                 Surface(
                     onClick = { onDismiss(shownNotice.id) },

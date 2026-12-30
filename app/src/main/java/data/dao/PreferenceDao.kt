@@ -40,16 +40,25 @@ interface PreferenceDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertUserGenres(refs: List<UserGenreCrossRef>)
 
+    @Query("DELETE FROM habit_program_progress WHERE user_id = :userId")
+    suspend fun deleteHabitProgress(userId: Long)
+
+    // Returns true if the 21-Day Mode switch changed
     @Transaction
     suspend fun savePreferences(
         userId: Long,
         level: String,
         habitMode: Boolean,
         genreIds: List<Long>
-    ) {
+    ): Boolean {
+        val habitChanged = getUser(userId)?.habit21dEnabled != habitMode
+        // Off discards the program; back on must start from Day 1, not from an old row
+        if (habitChanged) deleteHabitProgress(userId)
+
         updatePreferences(userId, level, habitMode)
         clearUserGenres(userId)
         insertUserGenres(genreIds.map { genreId -> UserGenreCrossRef(userId, genreId) })
+        return habitChanged
     }
 
 }

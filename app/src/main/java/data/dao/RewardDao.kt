@@ -7,6 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import data.CoinRules
+import data.HabitRules
 import data.StreakRules
 import data.entity.CoinTransactionEntity
 import data.entity.DailyActivityEntity
@@ -59,10 +60,14 @@ interface RewardDao {
     )
     suspend fun saveStreak(userId: Long, streak: Int, longest: Int, day: String)
 
+    @Query("SELECT current_stage FROM habit_program_progress WHERE user_id = :userId LIMIT 1")
+    suspend fun getHabitStage(userId: Long): String?
+
     @Query("UPDATE users SET current_reading_streak = 0 WHERE user_id = :userId")
     suspend fun resetStreak(userId: Long)
 
-    // Called when the user answers a question correctly.
+    // The one place a day is added to the streak: Normal Mode answers and the
+    // 21-Day Initial and Reading stages all use it.
     // Returns null if today's streak was already claimed.
     @Transaction
     suspend fun claimTodayStreak(userId: Long): StreakReward? {
@@ -176,7 +181,9 @@ interface RewardDao {
         // Settle missed days first, so savers apply before today's claim
         val used = refreshStreak(userId)
         earnCoins(userId, CoinRules.QUESTION_REWARD, "Correct answer")
-        val streakReward = claimTodayStreak(userId)
+        val habitMode = getStreakState(userId)?.habitMode == true
+        val qualifies = HabitRules.answerQualifiesStreak(habitMode, getHabitStage(userId))
+        val streakReward = if (qualifies) claimTodayStreak(userId) else null
 
         return AnswerReward(
             questionCoins = CoinRules.QUESTION_REWARD,
