@@ -45,7 +45,7 @@
 
 1. The user receives a reading reminder notification.
 2. The user taps the notification.
-3. The system opens the application directly to the Home Page.
+3. The system opens the application.
 
 ## 5. Alternative Flows
 
@@ -81,7 +81,7 @@
 - Exactly one message is randomly selected from the applicable predefined message list for each reminder.
 - Notification permission is requested when the user first launches the application.
 - Reminders are only delivered when notification permission is granted.
-- Tapping a reminder notification opens the application directly to the Home Page.
+- Tapping a reminder notification opens the application.
 
 
 ## 8. Acceptance Criteria
@@ -129,10 +129,10 @@
 - **When** the user grants permission through Android Settings
 - **Then** reminders automatically resume using the previously saved reminder time.
 
-### AC-9: Open Home Page from Reminder Notification
+### AC-9: Open the Application from Reminder Notification
 - **Given** the user receives a reading reminder notification
 - **When** the user taps the notification
-- **Then** the application opens or returns to the Home Page, regardless of whether the application was already running or closed.
+- **Then** the application opens or returns to the foreground, regardless of whether the application was already running or closed.
 
 ### AC-10: Apply Reminders in Both Reading Modes
 - **Given** the user is using either Normal Mode or 21-Day Habit Formation Mode

@@ -29,7 +29,7 @@ A user maintains their reading streak by completing the daily requirement for th
 
 - Each Streak Saver protects exactly one missed qualifying day.
 - Streak Savers can only be used in Normal Mode.
-- When the user next opens the application, the system checks for missed qualifying days in Normal Mode.
+- When the user next logs in, the system checks for missed qualifying days in Normal Mode.
 - For each missed day, the system automatically consumes one available Streak Saver to preserve the user's existing streak.
 - Users can protect multiple consecutive missed days, provided they have enough Streak Savers.
 - There is no maximum number of consecutive missed days that can be protected, as long as the user has sufficient Streak Savers.

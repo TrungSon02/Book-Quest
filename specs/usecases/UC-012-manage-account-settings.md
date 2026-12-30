@@ -25,8 +25,8 @@ The user selects the Account icon from the bottom navigation bar.
 1. The user selects the Account icon from the bottom navigation bar.
 2. The system displays the Account Page containing:
    - Current coin balance at the top.
-   - Basic Account Information section.
-   - Reading Preferences section.
+   - Account Information entry.
+   - Reading Preferences entry.
    - Reading Statistics entry.
    - Shop entry.
    - Coin Transaction History entry.
@@ -35,14 +35,14 @@ The user selects the Account icon from the bottom navigation bar.
 
 ### 4.2 Update Basic Account Information
 
-1. The system displays the user's current username and email address.
-2. The user edits one or more of the following fields:
+1. The user selects the Account Information entry on the Account Page.
+2. The system asks the user to enter their current password.
+3. The system verifies the password, then displays the Account Information page with the user's current username and email address.
+4. The user edits one or more of the following fields:
    - Username.
    - Email.
    - Password.
-3. If the user changes any of these fields, the user must enter their current password for confirmation.
-4. The user selects the Save Changes button in the Basic Account Information section.
-5. The system verifies the current password.
+5. The user selects the Save Changes button.
 6. The system validates the updated information:
    - Username must be unique.
    - Email must have a valid format and be unique.
@@ -52,12 +52,12 @@ The user selects the Account icon from the bottom navigation bar.
 
 ### 4.3 Update Reading Preferences
 
-1. The system displays the user's previously saved reading preferences:
+1. The user selects the Reading Preferences entry, and the system displays the user's previously saved reading preferences:
    - Preferred genres.
    - English proficiency level.
    - 21-Day Habit Formation Mode status.
 2. The user modifies one or more preferences.
-3. The user selects the Save Changes button in the Reading Preferences section.
+3. The user selects the Continue button.
 4. The system validates the updated preferences.
 5. The system saves the updated preferences.
 6. If the 21-Day Habit Formation Mode status changes:
@@ -97,7 +97,7 @@ The user selects the Account icon from the bottom navigation bar.
 
 ## 5. Alternative Flows
 
-- **Incorrect Current Password:** If the user enters an incorrect current password, the system displays an error message and does not save the updated account information.
+- **Incorrect Current Password:** If the user enters an incorrect current password, the system displays an error message and does not open the Account Information page.
 - **Duplicate Username:** If the updated username is already used by another account, the system displays an appropriate error message and does not save the changes.
 - **Duplicate Email:** If the updated email is already used by another account, the system displays an appropriate error message and does not save the changes.
 - **Invalid Email Format:** If the updated email format is invalid, the system displays an appropriate error message and does not save the changes.
@@ -154,25 +154,25 @@ The user selects the Account icon from the bottom navigation bar.
 ### AC-1: Display Account Page
 - **Given** the user is logged in
 - **When** the user selects the Account icon from the bottom navigation bar
-- **Then** the system displays the Account Page with the current coin balance, Basic Account Information, Reading Preferences, Reading Statistics, Shop, Coin Transaction History, Reading Reminder Settings, and Sign Out button.
+- **Then** the system displays the Account Page with the current coin balance, Account Information, Reading Preferences, Reading Statistics, Shop, Coin Transaction History, Reading Reminder Settings, and Sign Out button.
 - **And** the Sign Out button is displayed at the bottom of the page.
 
 ### AC-2: Display Basic Account Information
-- **Given** the user opens the Account Page
-- **When** the system loads the account information
-- **Then** it displays the user's current username and email address.
+- **Given** the user is on the Account Page
+- **When** the user selects Account Information and enters the correct current password
+- **Then** the system displays the user's current username and email address.
 
 ### AC-3: Successfully Update Basic Account Information
-- **Given** the user modifies their username, email, or password and provides the correct current password
+- **Given** the user modifies their username, email, or password and has confirmed their current password
 - **When** the user selects Save Changes and all updated information is valid
 - **Then** the system saves the changes and displays a temporary success notification.
 - **And** the user remains logged in.
 
 ### AC-4: Require Current Password for Account Changes
-- **Given** the user has modified their basic account information
-- **When** the user attempts to save the changes
-- **Then** the system requires the user's current password for confirmation.
-- **And** if the password is incorrect, the system rejects the update and displays an error message.
+- **Given** the user is on the Account Page
+- **When** the user selects Account Information
+- **Then** the system requires the user's current password before showing the editable information.
+- **And** if the password is incorrect, the system denies access and displays an error message.
 
 ### AC-5: Validate Updated Account Information
 - **Given** the user submits modified basic account information
@@ -190,13 +190,13 @@ The user selects the Account icon from the bottom navigation bar.
 - **Then** the system does not perform an unnecessary update.
 
 ### AC-7: Display Existing Reading Preferences
-- **Given** the user opens the Account Page
-- **When** the system loads the reading preferences
-- **Then** it displays the user's saved preferred genres, English proficiency level, and 21-Day Habit Formation Mode status.
+- **Given** the user is on the Account Page
+- **When** the user selects Reading Preferences
+- **Then** the system displays the user's saved preferred genres, English proficiency level, and 21-Day Habit Formation Mode status.
 
 ### AC-8: Successfully Update Reading Preferences
 - **Given** the user modifies one or more reading preferences with valid values
-- **When** the user selects Save Changes
+- **When** the user selects Continue
 - **Then** the system saves the updated preferences and displays a temporary success notification.
 
 ### AC-9: Validate Updated Reading Preferences
@@ -206,7 +206,7 @@ The user selects the Account icon from the bottom navigation bar.
 
 ### AC-10: Avoid Unnecessary Preference Updates
 - **Given** the user has not modified any reading preferences
-- **When** the user selects Save Changes
+- **When** the user selects Continue
 - **Then** the system does not perform an unnecessary update.
 
 ### AC-11: Handle 21-Day Mode Changes

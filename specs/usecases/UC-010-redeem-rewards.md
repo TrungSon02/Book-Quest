@@ -74,7 +74,7 @@ The user selects a locked book from the Home Page or accesses the redemption sec
 
 ### 4.4 Automatically Use Streak Savers
 
-1. The user opens the application.
+1. The user logs in.
 2. The system checks whether the user has missed any qualifying days in Normal Mode.
 3. For each missed day, the system checks the user's available Streak Saver quantity.
 4. If a Streak Saver is available, the system consumes one to protect that missed day.
@@ -193,7 +193,7 @@ The user selects a locked book from the Home Page or accesses the redemption sec
 
 ### AC-10: Automatically Use Streak Savers
 - **Given** the user is in Normal Mode and has missed one or more qualifying days
-- **When** the system checks missed days after the user opens the application
+- **When** the system checks missed days after the user logs in
 - **Then** if the user has enough Streak Savers to cover all missed days, the system consumes one Streak Saver for each missed day.
 - **And** the user's streak is preserved according to BR-002.
 - **But** if the user has insufficient Streak Savers, the system does not consume any Streak Savers and resets the user's streak according to BR-002.

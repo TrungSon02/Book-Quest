@@ -26,7 +26,7 @@ The user selects the Reading Statistics option from the Account Settings page.
 2. The system retrieves the user's reading statistics and daily streak activity from the database.
 3. The system displays the following all-time reading statistics:
    - **Total Books Started:** Number of distinct books for which the user has a reading progress record.
-   - **Total Books Completed:** Number of distinct books whose reading progress has reached 100%.
+   - **Total Books Completed:** Number of distinct books whose reading progress is currently at 100%.
    - **Total Reading Time:** Cumulative duration of all recorded reading sessions.
    - **Total Reading Sessions:** Total number of recorded reading sessions.
    - **Total Words Read:** Cumulative number of words read from pages that satisfy the minimum reading-time requirement (BR-004).

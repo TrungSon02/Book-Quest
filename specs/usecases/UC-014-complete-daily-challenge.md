@@ -63,7 +63,7 @@ The system assigns a daily challenge for the user, or the user performs an activ
 - The system shall track progress according to the assigned challenge's requirement.
 - The available daily challenges include:
     - **Answer 3 Questions Correctly:** Correctly answer 3 comprehension questions.
-    - **Continue Reading:** Start a reading session for a book the user had previously started reading before the challenge was assigned.
+    - **Continue Reading:** Start a reading session for a book the user has previously started reading.
     - **Complete a 15-Minute Reading Session:** Complete one individual reading session lasting at least 15 minutes.
     - **Read at Least 500 Words:** Read at least 500 words that satisfy the minimum reading-time requirement (BR-004).
 - The same challenge may be randomly assigned to a user again on a later date.

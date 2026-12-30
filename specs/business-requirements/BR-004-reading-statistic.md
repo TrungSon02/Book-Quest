@@ -21,7 +21,7 @@ The system shall track and display users' reading statistics to help them monito
     - Each book shall only be counted once, regardless of how many times the user reads it.
 
 2. **Total Books Completed:**
-    - The system shall count the number of distinct books whose reading progress has reached 100%.
+    - The system shall count the number of distinct books whose reading progress is currently at 100%.
     - Each book shall only be counted once.
 
 3. **Total Reading Time:**
