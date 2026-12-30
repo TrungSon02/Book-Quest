@@ -105,4 +105,5 @@ And displays an appropriate message if no books match.
 
 Given the user is browsing the available books,
 When the user selects a book,
-Then the system opens the selected book directly on the Reading Page.
+Then the system opens the selected book on the Reading Page if the user has access to it
+And displays the purchase confirmation dialog if the selected book is locked.

@@ -79,9 +79,12 @@ The user successfully completes an activity that qualifies for a coin reward.
 - **Then** the notification automatically disappears.
 
 ### AC-6: Prevent Duplicate Rewards
-- **Given** the user has already received a particular reward
-- **When** the same reward is triggered again
-- **Then** the system prevents the reward from being credited again.
+
+Given the user has already claimed a limited reward,
+When the same reward is triggered again,
+Then the system prevents the reward from being credited again.
+
+And allows the user to earn separate rewards for distinct eligible activities according to BR-003.
 
 ### AC-7: Reject Ineligible Rewards
 - **Given** the user has not fulfilled the requirements for a reward

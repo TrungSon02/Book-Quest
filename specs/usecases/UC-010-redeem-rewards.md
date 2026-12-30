@@ -166,7 +166,8 @@ The user selects a locked book from the Home Page or accesses the redemption sec
 ### AC-5: Preview and Select an Unlocked Skin
 - **Given** the user selects an unlocked skin
 - **When** the selection is made
-- **Then** the system temporarily selects and previews that skin without changing the currently applied skin.
+- **Then** the system temporarily selects that skin without changing the currently applied skin.
+- **And** when the user selects Preview, the system displays a preview of the selected skin.
 - **And** selecting another unlocked skin replaces the previous temporary selection.
 
 ### AC-6: Apply a Selected Skin
@@ -192,10 +193,10 @@ The user selects a locked book from the Home Page or accesses the redemption sec
 
 ### AC-10: Automatically Use Streak Savers
 - **Given** the user is in Normal Mode and has missed one or more qualifying days
-- **And** the user has sufficient Streak Savers
 - **When** the system checks missed days after the user opens the application
-- **Then** it consumes one Streak Saver for each protected missed day.
+- **Then** if the user has enough Streak Savers to cover all missed days, the system consumes one Streak Saver for each missed day.
 - **And** the user's streak is preserved according to BR-002.
+- **But** if the user has insufficient Streak Savers, the system does not consume any Streak Savers and resets the user's streak according to BR-002.
 
 ### AC-11: Display Streak Saver Usage Notification
 - **Given** one or more Streak Savers have been consumed

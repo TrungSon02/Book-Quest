@@ -58,7 +58,7 @@ The user selects a book from the Home Page, causing the system to open the Readi
 Given the user has selected a book from the Home Page,
 When the Reading Page opens,
 Then the system displays a loading screen while retrieving the book content
-And displays the first page of the book once the content is successfully loaded.
+And displays the first page of the book if no previous reading progress exists, or restores the previously saved reading position otherwise.
 
 ### AC-2: Select Chapter
 

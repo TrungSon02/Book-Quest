@@ -118,9 +118,9 @@ The system assigns a daily challenge for the user, or the user performs an activ
 
 ### AC-9: Expire Uncompleted Challenge
 - **Given** the user has an incomplete daily challenge
-- **When** the user's next local calendar date begins
-- **Then** the previous challenge expires without granting a reward.
-- **And** the system assigns a new challenge for the new date.
+- **When** the system checks the user's daily challenge assignment after the local calendar date changes
+- **Then** the previous challenge is no longer active and expires without granting a reward.
+- **And** the system assigns a new challenge for the current local calendar date.
 
 ### AC-10: Retrieve Existing Daily Challenge
 - **Given** the user already has a challenge assigned for the current local calendar date

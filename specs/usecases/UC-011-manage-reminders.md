@@ -132,7 +132,7 @@
 ### AC-9: Open Home Page from Reminder Notification
 - **Given** the user receives a reading reminder notification
 - **When** the user taps the notification
-- **Then** the application opens directly to the Home Page.
+- **Then** the application opens or returns to the Home Page, regardless of whether the application was already running or closed.
 
 ### AC-10: Apply Reminders in Both Reading Modes
 - **Given** the user is using either Normal Mode or 21-Day Habit Formation Mode
