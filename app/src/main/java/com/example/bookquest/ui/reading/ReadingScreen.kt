@@ -500,6 +500,21 @@ internal fun ReaderContent(
         wordTracker?.pauseCurrent(SystemClock.elapsedRealtime())
         wordVisitId++
     }
+    // The same chapter text that the page offsets refer to
+    fun chapterText(index: Int) = if (index == safeChapterIndex) fullChapterText
+        else book.chapters[index].pages.joinToString("\n\n").trim()
+    // UC-007: tell the quiz the user is moving forward from this page
+    fun leaveQuizPage() {
+        if (layoutReady && chapter.quizEligible) {
+            session.leave(safeChapterIndex, currentSlice, ::chapterText)
+        }
+    }
+    session.errorMessage?.let {
+        LaunchedEffect(it) {
+            delay(5_000)
+            session.clearError()
+        }
+    }
     fun advance() {
         if (canNext) startNewWordVisit()
         if (!isLastPage) navigateToPage(safePageIndex + 1)
@@ -544,6 +559,7 @@ internal fun ReaderContent(
                 canPrevious = layoutReady && (safePageIndex > 0 || safeChapterIndex > 0),
                 canNext = layoutReady && (canNext || session.ready != null),
                 questionReady = session.ready != null,
+                notice = session.errorMessage,
                 onPrevious = {
                     if (safePageIndex > 0 || safeChapterIndex > 0) startNewWordVisit()
                     if (safePageIndex > 0) navigateToPage(safePageIndex - 1)
@@ -554,6 +570,7 @@ internal fun ReaderContent(
                     }
                 },
                 onNext = next@{
+                    leaveQuizPage()
                     if (session.openOnNext()) {
                         wordTracker?.pauseCurrent(SystemClock.elapsedRealtime())
                         return@next
@@ -594,6 +611,10 @@ internal fun ReaderContent(
                 chapters = book.chapters,
                 selectedIndex = safeChapterIndex,
                 onSelect = {
+                    if (it > safeChapterIndex) {
+                        leaveQuizPage()
+                        session.jumpedAhead(it, ::chapterText)
+                    }
                     if (it != safeChapterIndex || safePageIndex != 0) startNewWordVisit()
                     chapterIndex = it
                     pageIndex = 0
@@ -659,20 +680,25 @@ internal fun ReaderContent(
                     }
 
                     if (layoutReady && chapter.quizEligible && activeSlice.wordCount > 0 && dynamicPages == measuredSlices) {
-                        key(session, safeChapterIndex, activeSlice.startCharOffset, activeSlice.endCharOffset) {
-                            TrackReadingTime(activeDialog == ActiveDialog.None && !session.showing) {
-                                fun source(index: Int) = if (index == safeChapterIndex) fullChapterText
-                                    else book.chapters[index].pages.joinToString("\n\n").trim()
-                                session.pageRead(safeChapterIndex, activeSlice, ::source) {
-                                    sequence {
-                                        for (index in safeChapterIndex..book.chapters.lastIndex) {
-                                            if (!book.chapters[index].quizEligible) continue
-                                            val pages = if (index == safeChapterIndex) measuredSlices else paginate(source(index))
-                                            val first = if (index == safeChapterIndex) safePageIndex + 1 else 0
-                                            for (i in first until pages.size) yield(index to pages[i])
-                                        }
+                        // Send the passage as soon as it begins, not after the reading time
+                        LaunchedEffect(session, safeChapterIndex, activeSlice.startCharOffset, activeSlice.endCharOffset) {
+                            session.pageShown(safeChapterIndex, activeSlice, ::chapterText) {
+                                sequence {
+                                    for (index in safeChapterIndex..book.chapters.lastIndex) {
+                                        if (!book.chapters[index].quizEligible) continue
+                                        val pages = if (index == safeChapterIndex) measuredSlices else paginate(chapterText(index))
+                                        val first = if (index == safeChapterIndex) safePageIndex + 1 else 0
+                                        for (i in first until pages.size) yield(index to pages[i])
                                     }
                                 }
+                            }
+                        }
+                        key(session, safeChapterIndex, activeSlice.startCharOffset, activeSlice.endCharOffset) {
+                            TrackReadingTime(activeSlice.wordCount, activeDialog == ActiveDialog.None && !session.showing) {
+                                session.pageTimed(
+                                    safeChapterIndex, activeSlice, ::chapterText,
+                                    lastPageOfBook = onLastPageOfBook
+                                )
                             }
                         }
                     }
@@ -748,10 +774,10 @@ internal fun ReaderContent(
 }
 
 @Composable
-private fun TrackReadingTime(visible: Boolean, onRead: () -> Unit) {
+private fun TrackReadingTime(words: Int, visible: Boolean, onRead: () -> Unit) {
     val lifecycle = (LocalActivity.current as? ComponentActivity)?.lifecycle ?: return
     val notify by rememberUpdatedState(onRead)
-    var remaining by remember { mutableLongStateOf(ReadingQuizSession.READ_MILLIS) }
+    var remaining by remember { mutableLongStateOf(data.ReadingTimeRules.minimumMillis(words)) }
     var qualified by remember { mutableStateOf(false) }
     LaunchedEffect(lifecycle, visible) {
         if (!visible) return@LaunchedEffect
@@ -923,6 +949,7 @@ private fun PageNavigationBar(
     canPrevious: Boolean,
     canNext: Boolean,
     questionReady: Boolean,
+    notice: String?,
     onPrevious: () -> Unit,
     onNext: () -> Unit
 ) {
@@ -944,7 +971,7 @@ private fun PageNavigationBar(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
-                Text(if (questionReady) "Question ready · Next" else "$wordCount words on page",
+                Text(if (questionReady) "Question ready · Next" else notice ?: "$wordCount words on page",
                     style = MaterialTheme.typography.labelSmall)
             }
             IconButton(onClick = onNext, enabled = canNext) {

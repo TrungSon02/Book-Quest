@@ -29,7 +29,7 @@ The user selects the Reading Statistics option from the Account Settings page.
    - **Total Books Completed:** Number of distinct books whose reading progress has reached 100%.
    - **Total Reading Time:** Cumulative duration of all recorded reading sessions.
    - **Total Reading Sessions:** Total number of recorded reading sessions.
-   - **Total Words Read:** Cumulative number of words read from pages that satisfy the minimum reading-time requirement.
+   - **Total Words Read:** Cumulative number of words read from pages that satisfy the minimum reading-time requirement (BR-004).
    - **Current Reading Streak:** Number of consecutive days on which the user has fulfilled the streak qualification requirement.
    - **Longest Reading Streak:** Highest number of consecutive qualifying days achieved by the user.
    - **Longest Reading Session:** Duration of the user's longest individual reading session.

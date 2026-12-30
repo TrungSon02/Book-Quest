@@ -1,6 +1,6 @@
 package data
 
-/** One rule for both features: a page counts after 10 seconds on screen (AI questions and statistics). */
+/** BR-004: 10 seconds per 100 words on screen, at least 3 seconds. Shared by AI questions and statistics. */
 object ReadingTimeRules {
-    const val MIN_PAGE_MILLIS = 10_000L
+    fun minimumMillis(words: Int): Long = maxOf(3_000L, words.coerceAtLeast(0) * 100L)
 }

@@ -18,7 +18,7 @@ import org.json.JSONObject
 internal object QuizApi {
     private val client = OkHttpClient.Builder()
         .connectTimeout(8, TimeUnit.SECONDS)
-        .readTimeout(135, TimeUnit.SECONDS)
+        .readTimeout(300, TimeUnit.SECONDS) // a question takes about 2 minutes
         .followRedirects(false)
         .retryOnConnectionFailure(false)
         .build()

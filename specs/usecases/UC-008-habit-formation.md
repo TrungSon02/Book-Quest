@@ -74,6 +74,7 @@ The user opens the application while the 21-Day Habit Formation Mode is enabled 
 - Two consecutive missed days reset the current stage.
 - Five consecutive missed days reset the entire program, taking priority over the stage reset.
 - The program uses calendar days to determine daily progress.
+- Only words from pages that satisfy the minimum reading time in **BR-004: Reading Statistics** count towards the 200 words.
 - Reading streak qualification follows **BR-002: Reading Streak Qualification**.
 - Enabling or disabling the mode, including confirmation and restart interactions, is handled by **UC-012: Manage Account Settings**.
 
@@ -115,13 +116,13 @@ Then the system advances the user to Day 1 of the next stage.
 
 ### AC-6: Handle Missed Days
 
-Given the user has not fulfilled the daily requirement for one or more calendar days,
-When the system next evaluates the user's program progress,
-Then the system determines the number of consecutive missed days
-And retains the user's current day if one day was missed.
+Given the user does not fulfill the daily requirement,
+When the calendar day ends,
+Then the system records the day as missed
+And retains the user's current day for the next attempt.
 
-Given the user has missed two consecutive days,
-When the system evaluates the user's program progress,
+Given the user misses two consecutive days,
+When the system updates the program progress,
 Then the system resets the user's progress within the current stage to Day 1.
 
 ### AC-7: Reset Entire Program After Five Consecutive Missed Days

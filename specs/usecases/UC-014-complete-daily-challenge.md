@@ -65,7 +65,7 @@ The system assigns a daily challenge for the user, or the user performs an activ
     - **Answer 3 Questions Correctly:** Correctly answer 3 comprehension questions.
     - **Continue Reading:** Start a reading session for a book the user had previously started reading before the challenge was assigned.
     - **Complete a 15-Minute Reading Session:** Complete one individual reading session lasting at least 15 minutes.
-    - **Read at Least 500 Words:** Read at least 500 words that satisfy the minimum reading-time requirement.
+    - **Read at Least 500 Words:** Read at least 500 words that satisfy the minimum reading-time requirement (BR-004).
 - The same challenge may be randomly assigned to a user again on a later date.
 - An incomplete challenge expires when the user's next local calendar date begins.
 - A new challenge shall be assigned for the new local calendar date.
@@ -102,7 +102,7 @@ The system assigns a daily challenge for the user, or the user performs an activ
 
 ### AC-6: Track Words Read
 - **Given** the assigned challenge is Read at Least 500 Words
-- **When** the user reads pages that satisfy the minimum reading-time requirement
+- **When** the user reads pages that satisfy the minimum reading-time requirement (BR-004)
 - **Then** the system increases the challenge progress by the number of words read.
 - **And** the challenge is completed when the progress reaches at least 500 words.
 
@@ -118,9 +118,9 @@ The system assigns a daily challenge for the user, or the user performs an activ
 
 ### AC-9: Expire Uncompleted Challenge
 - **Given** the user has an incomplete daily challenge
-- **When** the system checks the user's daily challenge assignment after the local calendar date changes
-- **Then** the previous challenge is no longer active and expires without granting a reward.
-- **And** the system assigns a new challenge for the current local calendar date.
+- **When** the user's next local calendar date begins
+- **Then** the previous challenge expires without granting a reward.
+- **And** the system assigns a new challenge for the new date.
 
 ### AC-10: Retrieve Existing Daily Challenge
 - **Given** the user already has a challenge assigned for the current local calendar date

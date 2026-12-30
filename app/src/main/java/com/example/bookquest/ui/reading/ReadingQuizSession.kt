@@ -35,6 +35,10 @@ private class BookCoverage {
         if (cursor < page.end) add(page.copy(start = cursor))
     }
 
+    // True when every non-blank character of the span has been recorded
+    fun covers(span: ChapterSpan, source: (Int) -> String): Boolean =
+        uncovered(span).all { source(it.chapter).substring(it.start, it.end).isBlank() }
+
     fun record(span: ChapterSpan) {
         val ranges = chapters.getOrPut(span.chapter) { mutableListOf() }
         var index = 0
@@ -50,6 +54,10 @@ private class BookCoverage {
     }
 }
 
+/**
+ * UC-007. A passage of at least 200 words is sent to the AI as soon as it begins, and its
+ * question is held back until every part of the passage has been validly read.
+ */
 internal class ReadingQuizSession(
     private val scope: CoroutineScope,
     private val waitBeforeRetry: suspend (Long) -> Unit,
@@ -58,146 +66,199 @@ internal class ReadingQuizSession(
     constructor(scope: CoroutineScope, generate: suspend (String) -> GeneratedQuiz) :
         this(scope, { delay(it) }, generate)
 
-    private val read = BookCoverage()
-    private val reserved = BookCoverage()
-    private class Segment(val passage: String) {
+    private class Passage(val spans: List<ChapterSpan>, val text: String) {
+        var quiz by mutableStateOf<GeneratedQuiz?>(null)
         var job: Job? = null
         var backoffMillis = 5_000L
+        var failureReported = false
+
+        fun overlaps(page: ChapterSpan) = spans.any {
+            it.chapter == page.chapter && it.start < page.end && page.start < it.end
+        }
     }
 
-    private val unfinished = mutableSetOf<Segment>()
+    private val timed = BookCoverage() // on screen for the minimum reading time
+    private val read = BookCoverage()  // timed AND then advanced from
     private val generator = Mutex()
     private var active = true
-    private val questions = mutableStateListOf<GeneratedQuiz>()
-    val ready: GeneratedQuiz? get() = questions.firstOrNull()
-    var showing by mutableStateOf(false)
-        private set
+
+    private var unfinished: Passage? = null // at most one passage is being read
+    private val completed = mutableStateListOf<Passage>() // fully read, not yet answered
+    private var shown by mutableStateOf<Passage?>(null)
     private var submitted = false
 
-    // Called once the reader has actually displayed this page for READ_MILLIS in the foreground.
-    // Lookahead is evaluated synchronously and no layout/Activity references escape this call.
-    fun pageRead(
+    /** The question that is on screen, or the oldest one that may be shown now. */
+    val ready: GeneratedQuiz? get() = shown?.quiz ?: completed.firstNotNullOfOrNull { it.quiz }
+    val showing: Boolean get() = shown != null
+
+    var errorMessage by mutableStateOf<String?>(null)
+        private set
+
+    fun clearError() {
+        errorMessage = null
+    }
+
+    /** An eligible page is on screen: begin a passage here if none is being read. */
+    fun pageShown(
         chapter: Int,
         page: DynamicPageSlice,
         source: (Int) -> String,
         following: () -> Sequence<Pair<Int, DynamicPageSlice>>
     ) {
-        if (!active || page.wordCount == 0) return
-        val visible = ChapterSpan(chapter, page.startCharOffset, page.endCharOffset)
-        val newlyRead = read.uncovered(visible)
-        if (newlyRead.isEmpty()) return
-        read.record(visible)
+        if (!active || unfinished != null || page.wordCount == 0) return
+        val visible = span(chapter, page)
+        if (read.covers(visible, source)) return
 
-        val passage = mutableListOf<ChapterSpan>()
-        fun append(span: ChapterSpan) {
-            val last = passage.lastOrNull()
-            val text = source(span.chapter)
-            if (last != null && last.chapter == span.chapter && last.end <= span.start &&
-                (last.end until span.start).all { text[it].isWhitespace() }) {
-                passage[passage.lastIndex] = last.copy(end = span.end)
-            } else {
-                passage += span
+        val spans = mutableListOf<ChapterSpan>()
+        val text = StringBuilder()
+        var words = 0
+        fun add(candidate: ChapterSpan) {
+            for (part in read.uncovered(candidate)) {
+                val content = source(part.chapter).substring(part.start, part.end).trim()
+                if (content.isEmpty()) continue
+                spans += part
+                if (text.isNotEmpty()) text.append("\n\n")
+                text.append(content)
+                words += content.split(Regex("\\s+")).size
             }
         }
 
-        for (range in newlyRead) {
-            for (part in reserved.uncovered(range)) {
-                if (source(chapter).substring(part.start, part.end).isNotBlank()) append(part)
+        add(visible)
+        if (words < PASSAGE_WORDS) {
+            for ((nextChapter, nextPage) in following()) {
+                add(span(nextChapter, nextPage))
+                if (words >= PASSAGE_WORDS) break
             }
         }
-        if (passage.isEmpty()) return
+        // Too little left in the book for a question
+        if (words < PASSAGE_WORDS) return
 
-        var aheadWords = 0
-        var lastAhead: ChapterSpan? = null
-        for ((nextChapter, nextPage) in following()) {
-            val pageRange = ChapterSpan(nextChapter, nextPage.startCharOffset, nextPage.endCharOffset)
-            for (part in reserved.uncovered(pageRange)) {
-                val text = source(nextChapter)
-                var insideWord = lastAhead?.let {
-                    it.chapter == nextChapter && it.end == part.start && !text[it.end - 1].isWhitespace()
-                } ?: false
-                for (offset in part.start until part.end) {
-                    val word = !text[offset].isWhitespace()
-                    if (word && !insideWord) aheadWords++
-                    insideWord = word
-                }
-                append(part)
-                lastAhead = part
-            }
-            if (aheadWords >= 200) break
-        }
-
-        val text = passage.joinToString("\n\n") { source(it.chapter).substring(it.start, it.end).trim() }
-        passage.forEach(reserved::record)
-        val segment = Segment(text)
-        unfinished += segment
-        start(segment)
+        val passage = Passage(spans, text.toString())
+        unfinished = passage
+        start(passage)
     }
 
-    private fun start(segment: Segment) {
-        segment.job = scope.launch {
+    /** The page has been visible for its minimum reading time in the foreground. */
+    fun pageTimed(chapter: Int, page: DynamicPageSlice, source: (Int) -> String, lastPageOfBook: Boolean) {
+        if (!active || page.wordCount == 0) return
+        timed.record(span(chapter, page))
+        // The last page has no Next to press: count it now and ask right here
+        if (lastPageOfBook) {
+            leave(chapter, page, source)
+            openOnNext()
+        }
+    }
+
+    /** The user is moving forward from an eligible page. Call before openOnNext(). */
+    fun leave(chapter: Int, page: DynamicPageSlice, source: (Int) -> String) {
+        if (!active || page.wordCount == 0) return
+        val left = span(chapter, page)
+        if (read.covers(left, source)) return // rereading never resets anything
+
+        val valid = read.uncovered(left).all { timed.covers(it, source) }
+        val passage = unfinished
+        if (!valid) {
+            if (passage?.overlaps(left) == true) discard()
+            return
+        }
+        if (passage != null && !passage.overlaps(left)) {
+            // Really reading somewhere else: the next page shown begins a passage there
+            discard()
+            return
+        }
+        read.record(left)
+        if (passage != null && passage.spans.all { read.covers(it, source) }) {
+            completed += passage
+            unfinished = null
+        }
+    }
+
+    /** Jumping to the start of a later chapter skips whatever is still unread before it. */
+    fun jumpedAhead(targetChapter: Int, source: (Int) -> String) {
+        val skipped = unfinished?.spans?.any {
+            it.chapter < targetChapter && !read.covers(it, source)
+        } == true
+        if (skipped) discard()
+    }
+
+    private fun span(chapter: Int, page: DynamicPageSlice) =
+        ChapterSpan(chapter, page.startCharOffset, page.endCharOffset)
+
+    // Cancelling the job also cancels the HTTP call (QuizApi)
+    private fun discard() {
+        unfinished?.job?.cancel()
+        unfinished = null
+    }
+
+    private fun start(passage: Passage) {
+        passage.job = scope.launch {
             while (true) {
                 val quiz = try {
+                    // One request at a time; waiting passages go in order
                     generator.withLock {
                         ensureActive()
                         if (!active) throw CancellationException("Reader closed")
-                        generate(segment.passage)
+                        generate(passage.text)
                     }
                 } catch (cancel: CancellationException) {
                     throw cancel
                 } catch (_: Exception) {
                     ensureActive()
-                    val backoff = segment.backoffMillis
-                    segment.backoffMillis = minOf(backoff * 2, 300_000L)
-                    // Other qualified pages can reserve and generate their own segment during backoff.
+                    if (!passage.failureReported) {
+                        passage.failureReported = true
+                        errorMessage = "Question failed · will retry"
+                    }
+                    val backoff = passage.backoffMillis
+                    passage.backoffMillis = minOf(backoff * 2, 300_000L)
                     waitBeforeRetry(backoff)
                     continue
                 }
                 ensureActive()
-                unfinished.remove(segment)
-                questions += quiz
+                passage.quiz = quiz
                 return@launch
             }
         }
     }
 
     fun openOnNext(): Boolean {
-        if (!active || ready == null) return false
-        showing = true
+        if (!active) return false
+        if (shown == null) shown = completed.firstOrNull { it.quiz != null } ?: return false
         return true
     }
 
     fun answer(correct: Boolean, notify: (String, Boolean) -> Unit) {
-        val quiz = ready ?: return
-        if (!showing || submitted) return
+        val quiz = shown?.quiz ?: return
+        if (submitted) return
         submitted = true
         notify(quiz.id, correct)
     }
 
     fun finish(): Boolean {
-        if (!showing || !submitted) return false
-        questions.removeAt(0)
-        showing = false
+        val passage = shown ?: return false
+        if (!submitted) return false
+        completed.remove(passage)
+        shown = null
         submitted = false
         return true
     }
 
+    // Leaving the reader: keep progress and questions, stop the network calls
     fun stop() {
         if (!active) return
         active = false
-        unfinished.forEach { it.job?.cancel() }
+        (completed + listOfNotNull(unfinished)).forEach { it.job?.cancel() }
         if (submitted) finish()
-        showing = false
+        shown = null
     }
 
     fun resume() {
         if (active) return
         active = true
-        unfinished.toList().forEach(::start)
+        (completed + listOfNotNull(unfinished)).filter { it.quiz == null }.forEach(::start)
     }
 
     companion object {
-        const val READ_MILLIS = data.ReadingTimeRules.MIN_PAGE_MILLIS
+        const val PASSAGE_WORDS = 200
     }
 }
 

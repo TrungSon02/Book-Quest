@@ -38,7 +38,10 @@ The system shall track and display users' reading statistics to help them monito
 
 5. **Total Words Read:**
     - The system shall count words from reading pages that satisfy the minimum reading-time requirement.
-    - The existing minimum reading-time calculation used by the AI question system shall also be applied to word counting.
+    - The minimum reading time of a page depends on the number of words on it: **10 seconds per 100 words**, in proportion, with a **minimum of 3 seconds**. For example, 20 words require 3 seconds, 100 words require 10 seconds and 250 words require 25 seconds.
+    - The words are those currently on screen, so the requirement follows the selected text size.
+    - Time counts only while the page is visible in the foreground.
+    - The same rule is used by the AI question system (UC-007), word counting, the 200-word habit requirement (UC-008) and the 500-word daily challenge (UC-014).
     - Words from a previously read page may be counted again if the user revisits the page and satisfies the minimum reading-time requirement.
     - The system shall accumulate the counted words in the corresponding reading session.
 
