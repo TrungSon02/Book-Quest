@@ -32,6 +32,7 @@ class StreakRulesTest {
         assertEquals(StreakClaim(newStreak = 3, longestStreak = 9), claim)
     }
 
+    // AC-partial: UC-009/AC-6
     @Test
     fun claimedTodayCannotBeClaimedAgain() {
         assertNull(StreakRules.claim(4, 4, today, today))

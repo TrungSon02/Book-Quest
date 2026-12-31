@@ -24,6 +24,7 @@ class ReadingProgressCalculatorTest {
         assertEquals(50.0, ReadingProgressCalculator.percent(lengths, 1, 150), 0.001)
     }
 
+    // AC-partial: UC-006/AC-1
     @Test
     fun endOfTheLastChapterIsOneHundred() {
         assertEquals(100.0, ReadingProgressCalculator.percent(lengths, 2, 100), 0.001)

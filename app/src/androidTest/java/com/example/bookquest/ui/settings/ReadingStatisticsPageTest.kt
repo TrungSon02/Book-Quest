@@ -22,6 +22,7 @@ class ReadingStatisticsPageTest {
     private val today = LocalDate.of(2026, 12, 9)
     private fun week(vararg dates: String) = WeeklyActivityState.Success(WeeklyActivityRules.build(today, dates.toList()))
 
+    // AC: UC-006/AC-1, UC-006/AC-2
     @Test fun allEightMetricsAndSevenDaysRender() {
         val stats = ReadingStatistics(12, 5, 66720, 48, 42850, 7, 12, 4500)
         ui.setContent { BookQuestTheme { ReadingStatisticsContent(
@@ -38,6 +39,7 @@ class ReadingStatisticsPageTest {
         ui.onNodeWithTag("day_2026-12-10").assertContentDescriptionContains("Future", substring = true)
     }
 
+    // AC: UC-006/AC-3
     @Test fun emptyAccountShowsZerosAndNoQualifiedDays() {
         val stats = ReadingStatistics()
         ui.setContent { BookQuestTheme { ReadingStatisticsContent(
@@ -48,6 +50,7 @@ class ReadingStatisticsPageTest {
         ui.onNodeWithText("0 of 7 days qualified").performScrollTo().assertExists()
     }
 
+    // AC: UC-006/AC-4
     @Test fun errorsAreIndependentAndRetryCallbacksAreSeparate() {
         val stats = mutableStateOf<ReadingStatisticsState>(ReadingStatisticsState.Success(ReadingStatistics()))
         val activity = mutableStateOf<WeeklyActivityState>(WeeklyActivityState.Error)

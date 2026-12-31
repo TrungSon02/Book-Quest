@@ -28,6 +28,8 @@ class BookPurchaseCoordinatorTest {
         price = 200
     )
 
+    // AC: UC-010/AC-12
+    // AC-partial: UC-010/AC-1
     @Test
     fun uc010_ac1_ac12_requestAndCancelLeavesBalanceAndOwnershipUnchanged() = runBlocking {
         val gateway = FakeBookPurchaseGateway(initialBalance = 300)
@@ -43,6 +45,7 @@ class BookPurchaseCoordinatorTest {
         assertTrue(gateway.unlockedIds.value.isEmpty())
     }
 
+    // AC-partial: UC-010/AC-2
     @Test
     fun uc010_ac2_confirmPurchaseWithSufficientCoinsUnlocksBookAndDeductsCoins() = runBlocking {
         val gateway = FakeBookPurchaseGateway(initialBalance = 250)
@@ -62,6 +65,7 @@ class BookPurchaseCoordinatorTest {
         assertEquals(50, coordinator.observeCoinBalance().first())
     }
 
+    // AC-partial: UC-010/AC-13
     @Test
     fun uc010_ac13_insufficientCoinsBlocksPurchaseAndKeepsDialogWithError() = runBlocking {
         val gateway = FakeBookPurchaseGateway(initialBalance = 120)
@@ -78,6 +82,7 @@ class BookPurchaseCoordinatorTest {
         assertTrue(gateway.unlockedIds.value.isEmpty())
     }
 
+    // AC-partial: UC-010/AC-14
     @Test
     fun uc010_ac14_duplicatePurchaseDoesNotDeductCoinsAgain() = runBlocking {
         val gateway = FakeBookPurchaseGateway(initialBalance = 500, initialOwned = listOf(21L))
@@ -91,6 +96,7 @@ class BookPurchaseCoordinatorTest {
         assertNull(coordinator.pendingBook.value)
     }
 
+    // AC-partial: UC-010/AC-15
     @Test
     fun uc010_ac15_purchaseFailurePreservesStateAndAllowsRetry() = runBlocking {
         val gateway = FakeBookPurchaseGateway(initialBalance = 300, failNext = true)

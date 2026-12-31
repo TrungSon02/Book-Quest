@@ -27,6 +27,7 @@ class AuthRepositoryTest {
         repository = AuthRepository(gateway)
     }
 
+    // AC-partial: UC-001/AC-5
     @Test
     fun passwordHasher_hashesAndVerifiesWithoutStoringPlaintext() {
         val hash1 = PasswordHasher.hash("pass123")
@@ -39,6 +40,7 @@ class AuthRepositoryTest {
         assertFalse(PasswordHasher.verify("pass123", "not-a-valid-hash"))
     }
 
+    // AC: UC-001/AC-6, UC-001/AC-7, UC-001/AC-8, UC-001/AC-9
     @Test
     fun register_rejectsMissingFieldsInvalidEmailShortPasswordAndDuplicates() = runBlocking {
         val missing = repository.register(email = "", username = "", password = "") as RegisterResult.ValidationError
@@ -71,6 +73,8 @@ class AuthRepositoryTest {
         assertEquals(1, gateway.users.size)
     }
 
+    // AC: UC-001/AC-3, UC-001/AC-4
+    // AC-partial: UC-001/AC-1, UC-001/AC-5
     @Test
     fun login_supportsUsernameOrEmail() = runBlocking {
         val reg = repository.register("reader@bookquest.app", "bookworm", "secret") as RegisterResult.Success

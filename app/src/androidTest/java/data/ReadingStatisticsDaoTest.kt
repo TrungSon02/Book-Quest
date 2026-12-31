@@ -62,11 +62,13 @@ class ReadingStatisticsDaoTest {
             userId = user, bookId = book, startedAt = start, endedAt = end, wordsRead = words
         ))
 
+    // AC-partial: UC-006/AC-3
     @Test fun emptyAndMissingAccountsAreDifferent() = runBlocking {
         assertEquals(ReadingStatistics(), stats(1))
         assertNull(stats(999))
     }
 
+    // AC: UC-006/AC-1
     @Test fun aggregatesAllEightMetricsWithoutJoinMultiplication() = runBlocking {
         progress(1, 1, 100.0)
         progress(1, 2, 45.0)

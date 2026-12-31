@@ -59,6 +59,7 @@ class BookPurchaseDaoTest {
         database.close()
     }
 
+    // AC: UC-010/AC-2
     @Test
     fun uc010_ac2_purchaseBookDeductsCoinsUnlocksBookAndLogsNegativeTransaction() = runBlocking {
         val result = purchaseDao.purchaseBook(userId, 2L)
@@ -80,6 +81,7 @@ class BookPurchaseDaoTest {
         assertEquals("Purchased book: Popular Hit", transactions[0].description)
     }
 
+    // AC-partial: UC-010/AC-13
     @Test
     fun uc010_ac13_insufficientCoinsDoesNotDeductOrUnlockOrLogTransaction() = runBlocking {
         // Deduct to leave only 100 coins
@@ -95,6 +97,7 @@ class BookPurchaseDaoTest {
         assertTrue(database.rewardDao().observeTransactions(userId).first().isEmpty())
     }
 
+    // AC: UC-010/AC-14
     @Test
     fun uc010_ac14_duplicatePurchaseDoesNotDeductCoinsAgain() = runBlocking {
         val first = purchaseDao.purchaseBook(userId, 2L)

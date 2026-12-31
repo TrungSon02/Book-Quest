@@ -52,6 +52,8 @@ class SkinDaoTest {
         "SELECT count(*) FROM coin_transactions WHERE user_id = $user"
     ).use { it.moveToFirst(); it.getInt(0) }
 
+    // AC: UC-010/AC-4, UC-010/AC-6, UC-010/AC-14
+    // AC-partial: UC-010/AC-13
     @Test fun parallelPurchaseChargesExactlyOnceAndRestoresPerAccount() = runBlocking {
         val db = open()
         val a = db.user(100)
@@ -84,6 +86,7 @@ class SkinDaoTest {
         assertEquals("skin_default", reopened.observeActive(b).first())
     }
 
+    // AC-partial: UC-010/AC-15, UC-010/AC-16
     @Test fun failedWritesRollbackAndCanBeRetried() = runBlocking {
         val db = open()
         val id = db.user(350)

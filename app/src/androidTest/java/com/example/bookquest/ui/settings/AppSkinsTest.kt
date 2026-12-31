@@ -1,5 +1,9 @@
 package com.example.bookquest.ui.settings
 
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import android.content.Context
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -47,6 +51,7 @@ class AppSkinsTest {
         }
     }
 
+    // AC: UC-010/AC-9
     @Test fun shopKeepsBothProductsAndUpdatesTheSharedBalance() {
         val id = createUser()
         var opened = false
@@ -65,6 +70,12 @@ class AppSkinsTest {
         compose.runOnIdle { assertTrue(opened) }
     }
 
+    // The skin grid is lazy: on a small screen a tile does not exist until scrolled to
+    private fun tile(name: String): SemanticsNodeInteraction {
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(name))
+        return compose.onNodeWithText(name)
+    }
+
     private fun openShop(): Long {
         val id = createUser()
         compose.setContent {
@@ -79,9 +90,10 @@ class AppSkinsTest {
         return id
     }
 
+    // AC: UC-010/AC-12, UC-010/AC-13
     @Test fun lockedSkinPreviewWorksWithoutEnoughCoinsAndChangesNothing() {
         val id = openShop()
-        compose.onNodeWithText("Galaxy").performScrollTo().performClick()
+        tile("Galaxy").performClick()
         compose.onNodeWithText("Unlock Galaxy?").assertDoesNotExist()
         compose.onNodeWithText("Apply Galaxy").assertDoesNotExist()
         compose.onNodeWithText("Preview").performClick()
@@ -98,10 +110,12 @@ class AppSkinsTest {
         }
     }
 
+    // AC: UC-010/AC-8, UC-010/AC-12
+    // AC-partial: UC-010/AC-5, UC-010/AC-7
     @Test fun buyingDoesNotEquipAndPreviewCanBeDiscarded() {
         openShop()
         compose.onNodeWithText("Apply").assertIsNotEnabled()
-        compose.onNodeWithText("Sakura").performClick()
+        tile("Sakura").performClick()
         compose.onNodeWithText("Preview").performClick()
         compose.onNodeWithText("Sakura · Preview").assertIsDisplayed()
         compose.onNodeWithText("Close preview").performClick()
@@ -117,9 +131,18 @@ class AppSkinsTest {
         compose.onNodeWithText("Preview").performClick()
         compose.onNodeWithText("Forest · Preview").assertExists()
         compose.onNodeWithText("Close preview").performClick()
-        compose.onNodeWithText("Sakura").performClick()
+        tile("Sakura").performClick()
         compose.onNodeWithText("Apply Sakura").performClick()
         waitFor("Apply")
         compose.onNodeWithText("Apply").assertIsNotEnabled()
+    }
+
+    // Preview images are not checked
+    // AC-partial: UC-010/AC-3
+    @Test fun skinListShowsNamePriceOwnershipAndCurrentSkin() {
+        openShop()
+        listOf("Free", "Active", "Forest", "100 coins", "Owned").forEach {
+            compose.onNodeWithText(it).assertExists()
+        }
     }
 }

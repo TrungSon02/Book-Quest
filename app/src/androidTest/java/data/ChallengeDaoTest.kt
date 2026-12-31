@@ -106,6 +106,7 @@ class ChallengeDaoTest {
 
     // ----- AC-1, AC-10: one challenge per date -----
 
+    // AC: UC-014/AC-1, UC-014/AC-10
     @Test
     fun assignsExactlyOneChallengePerDate() = runBlocking {
         val first = challengeDao.assignIfMissing(userId, today, random)
@@ -118,6 +119,7 @@ class ChallengeDaoTest {
 
     // ----- AC-9: a new date gets a new challenge -----
 
+    // AC-partial: UC-014/AC-9
     @Test
     fun aNewDateGetsANewChallenge() = runBlocking {
         challengeDao.assignIfMissing(userId, "2026-12-10", random)
@@ -127,8 +129,20 @@ class ChallengeDaoTest {
         assertEquals(1, challengeDao.countAssignments(userId, "2026-12-11"))
     }
 
+    // AC: UC-014/AC-9
+    @Test
+    fun anUnfinishedChallengeExpiresWithoutReward() = runBlocking {
+        forceChallenge(1, progress = 2)
+        challengeDao.assignIfMissing(userId, "2026-12-11", random)
+
+        assertEquals(0, coinBalance())
+        assertEquals(0, transactionCount())
+        assertEquals(1, challengeDao.countAssignments(userId, "2026-12-11"))
+    }
+
     // ----- AC-3, AC-7: answers count, then the reward is paid -----
 
+    // AC: UC-014/AC-3, UC-014/AC-7
     @Test
     fun threeCorrectAnswersCompleteTheChallengeAndPay() = runBlocking {
         forceChallenge(1)
@@ -147,6 +161,7 @@ class ChallengeDaoTest {
 
     // ----- AC-8: no double payment -----
 
+    // AC: UC-014/AC-8
     @Test
     fun aCompletedChallengeCannotBePaidTwice() = runBlocking {
         forceChallenge(1, progress = 2)
@@ -162,6 +177,7 @@ class ChallengeDaoTest {
 
     // ----- only the matching challenge counts -----
 
+    // AC-partial: UC-014/AC-3
     @Test
     fun aDifferentChallengeTypeIsIgnored() = runBlocking {
         forceChallenge(4)
@@ -174,6 +190,7 @@ class ChallengeDaoTest {
 
     // ----- AC-5: sessions are not combined -----
 
+    // AC-partial: UC-014/AC-5
     @Test
     fun shortSessionsAreNotAddedTogether() = runBlocking {
         forceChallenge(3)
@@ -194,6 +211,8 @@ class ChallengeDaoTest {
 
     // ----- AC-6: words add up and stop at the target -----
 
+    // AC: UC-014/AC-6
+    // AC-partial: UC-014/AC-7
     @Test
     fun wordsAddUpAcrossPages() = runBlocking {
         forceChallenge(4)
@@ -210,6 +229,7 @@ class ChallengeDaoTest {
 
     // ----- AC-4: only a previously started book counts -----
 
+    // AC: UC-014/AC-4
     @Test
     fun continueReadingNeedsAStartedBook() = runBlocking {
         database.openHelper.writableDatabase.execSQL(
@@ -238,6 +258,7 @@ class ChallengeDaoTest {
 
     // ----- AC-11: a failed payment changes nothing -----
 
+    // AC-partial: UC-014/AC-11
     @Test
     fun aFailedPaymentRollsEverythingBack() = runBlocking {
         forceChallenge(1, progress = 2)

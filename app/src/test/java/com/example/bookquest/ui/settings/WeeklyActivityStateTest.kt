@@ -15,6 +15,7 @@ import org.junit.Test
 class WeeklyActivityStateTest {
     private val wednesday = Instant.parse("2026-12-09T12:00:00Z")
 
+    // AC-partial: UC-006/AC-3
     @Test fun emptyHistoryIsSuccess() = runBlocking {
         val states = observeWeeklyActivityState({ flowOf("UTC") }, { _, _ -> flowOf(emptyList()) },
             { error("Unexpected error: $it") }, { flowOf(wednesday) }).toList()
@@ -34,6 +35,7 @@ class WeeklyActivityStateTest {
         assertEquals(ReadingDayStatus.QUALIFIED, results.last().activity.days[2].status)
     }
 
+    // AC-partial: UC-006/AC-4
     @Test fun missingUserAndQueryFailureAreErrors() = runBlocking {
         val errors = mutableListOf<Throwable>()
         val absent = observeWeeklyActivityState({ flowOf(null) }, { _, _ -> flowOf(emptyList()) },
