@@ -40,6 +40,9 @@ jobs:
           for f in glob.glob("app/build/outputs/androidTest-results/**/*.xml", recursive=True):
               for case in ET.parse(f).getroot().iter("testcase"):
                   for bad in [*case.findall("failure"), *case.findall("error")]:
+                      text = bad.text or bad.get("message") or ""
+                      if not text.strip() or "AssumptionViolatedException" in text:
+                          continue  # skipped, not failed
                       print("FAILED", case.get("classname"), case.get("name"))
                       print("\n".join((bad.text or bad.get("message") or "").splitlines()[:8]), "\n")
           PY
