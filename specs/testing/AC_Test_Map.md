@@ -83,19 +83,19 @@ To find the tests for a changed BR, filter the BR column.
 
 | AC | BR | Status | Tests |
 |---|---|---|---|
-| AC-1 | BR-001, BR-002, BR-003, BR-004 | Partial | `QuizReaderTest.backgroundTimeDoesNotQualifyAndFinalPageCanShowQuestion` (partial)<br>`PageReadingTrackerTest.sharedTimeRule` (partial)<br>`PageReadingTrackerTest.creditOnceAndReread` (partial) |
-| AC-2 | BR-001, BR-002, BR-003, BR-004 | Partial | `QuizReaderTest.tocPagesNeverEnterTheHttpPassageAndRetryKeepsExactly316StoryWords` (partial)<br>`ReadingQuizSessionTest.bookSwitchDiscardsLateResultsAndRequestsAreSerialized` (partial) |
-| AC-3 | BR-001, BR-002, BR-003, BR-004 | Manual only | Manual_Checks.md |
-| AC-4 | BR-001, BR-002, BR-003, BR-004 | Manual only | Manual_Checks.md |
+| AC-1 | BR-001, BR-002, BR-003, BR-004 | Partial | `ReadingQuizSessionTest.theQuestionWaitsUntilTheWholePassageIsRead` (partial)<br>`PageReadingTrackerTest.sharedTimeRule` (partial)<br>`PageReadingTrackerTest.creditOnceAndReread` (partial) |
+| AC-2 | BR-001, BR-002, BR-003, BR-004 | Covered | `ReadingQuizSessionTest.aPassageIsSentOnceAsSoonAsItBegins`<br>`ReadingQuizSessionTest.requestsRunOneAtATime` (partial) |
+| AC-3 | BR-001, BR-002, BR-003, BR-004 | Covered | `ReadingQuizSessionTest.theQuestionWaitsUntilTheWholePassageIsRead` |
+| AC-4 | BR-001, BR-002, BR-003, BR-004 | Covered | `ReadingQuizSessionTest.skippingAnUnreadPageStartsANewPassage` |
 | AC-5 | BR-001, BR-002, BR-003, BR-004 | Manual only | Manual_Checks.md |
-| AC-6 | BR-001, BR-002, BR-003, BR-004 | Covered | `QuizReaderTest.backgroundTimeDoesNotQualifyAndFinalPageCanShowQuestion`<br>`ReadingQuizSessionTest.stopCancelsRetryAndResumeRetainsCoveredPages` (partial) |
-| AC-7 | BR-001, BR-002, BR-003, BR-004 | Covered | `QuizReaderTest.backgroundTimeDoesNotQualifyAndFinalPageCanShowQuestion`<br>`QuizReaderTest.tocPagesNeverEnterTheHttpPassageAndRetryKeepsExactly316StoryWords` |
-| AC-8 | BR-001, BR-002, BR-003, BR-004 | Covered | `QuizReaderTest.backgroundTimeDoesNotQualifyAndFinalPageCanShowQuestion` |
-| AC-9 | BR-001, BR-002, BR-003, BR-004 | Covered | `QuizReaderTest.automaticRetryPreservesPassageAndNavigationContinues`<br>`ReadingQuizSessionTest.failedSegmentRetriesWhileNewProgressGetsItsOwnQuestion` (partial)<br>`ReadingQuizSessionTest.stopCancelsRetryAndResumeRetainsCoveredPages` (partial) |
-| AC-10 | BR-001, BR-002, BR-003, BR-004 | Partial | `QuizReaderTest.tocPagesNeverEnterTheHttpPassageAndRetryKeepsExactly316StoryWords` (partial) |
-| AC-11 | BR-001, BR-002, BR-003, BR-004 | Partial | `PageReadingTrackerTest.creditOnceAndReread` (partial) |
-| AC-12 | BR-001, BR-002, BR-003, BR-004 | Manual only | Manual_Checks.md |
-| AC-13 | BR-001, BR-002, BR-003, BR-004 | Covered | `QuizReaderTest.tocPagesNeverEnterTheHttpPassageAndRetryKeepsExactly316StoryWords`<br>`QuizRulesTest.mixedSectionsAndFallbackNames` (partial)<br>`QuizRulesTest.bundledFrontMatterRemainsVisibleAndIneligible` (partial)<br>`QuizRulesTest.tocFallbackRequiresALabelAndInternalLinks` (partial) |
+| AC-6 | BR-001, BR-002, BR-003, BR-004 | Partial + manual | `ReadingQuizSessionTest.theQuestionWaitsUntilTheWholePassageIsRead` (partial)<br>Manual_Checks.md |
+| AC-7 | BR-001, BR-002, BR-003, BR-004 | Partial + manual | `ReadingQuizSessionTest.aQuestionCanOnlyBeAnsweredOnce` (partial)<br>Manual_Checks.md |
+| AC-8 | BR-001, BR-002, BR-003, BR-004 | Partial + manual | `ReadingQuizSessionTest.aQuestionCanOnlyBeAnsweredOnce` (partial)<br>Manual_Checks.md |
+| AC-9 | BR-001, BR-002, BR-003, BR-004 | Covered | `ReadingQuizSessionTest.aFailedGenerationRetriesTheSamePassage` |
+| AC-10 | BR-001, BR-002, BR-003, BR-004 | Covered | `ReadingQuizSessionTest.theQuestionWaitsUntilTheWholePassageIsRead` |
+| AC-11 | BR-001, BR-002, BR-003, BR-004 | Covered | `ReadingQuizSessionTest.rereadingKeepsThePassage`<br>`PageReadingTrackerTest.creditOnceAndReread` (partial) |
+| AC-12 | BR-001, BR-002, BR-003, BR-004 | Covered | `ReadingQuizSessionTest.aCompletedPassageSurvivesALaterSkip` |
+| AC-13 | BR-001, BR-002, BR-003, BR-004 | Partial | `QuizRulesTest.mixedSectionsAndFallbackNames` (partial)<br>`QuizRulesTest.bundledFrontMatterRemainsVisibleAndIneligible` (partial)<br>`QuizRulesTest.tocFallbackRequiresALabelAndInternalLinks` (partial) |
 
 ## UC-008 (business rules: BR-001, BR-002, BR-003, BR-004)
 

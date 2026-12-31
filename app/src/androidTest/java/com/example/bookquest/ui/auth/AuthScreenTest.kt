@@ -14,7 +14,8 @@ class AuthScreenTest {
         compose.setContent {
             AuthScreen(
                 onLoginSubmit = { _, _ -> LoginResult.ValidationError() },
-                onRegisterSubmit = { _, _, _ -> RegisterResult.ValidationError() }
+                onRegisterSubmit = { _, _, _ -> RegisterResult.ValidationError() },
+                onAuthenticated = { _, _ -> }
             )
         }
         compose.onNodeWithText("Sign up").performClick()

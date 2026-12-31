@@ -20,10 +20,10 @@ When an AC gets an automated test, delete its line here.
 - UC-005/AC-5: Change page or text size, wait a second, close the app, reopen. The change is kept.
 - UC-005/AC-6: Turn a page and press Back at once. Reopen: the latest page is there.
 - UC-005/AC-9: Clear a book's progress and reopen it. It starts at Chapter 1, Page 1, default size.
-- UC-007/AC-3: Skip part of a passage. Its question does not appear.
-- UC-007/AC-4: Turn a new page too quickly. The passage and its question are discarded.
 - UC-007/AC-5: Trigger several questions. Each has four options and one correct answer.
-- UC-007/AC-12: Complete a passage, do not answer, skip a later page. The question stays.
+- UC-007/AC-6: Finish a passage and press Next. The question pop-up is centred on the reader.
+- UC-007/AC-7: Answer it. The result and correct answer show, and it cannot be answered again.
+- UC-007/AC-8: Press Continue Reading. The pop-up closes.
 - UC-008/AC-1: With habit mode on, open Account. Stage and day are shown.
 - UC-009/AC-4: Earn coins. A notification shows the amount and reason.
 - UC-009/AC-5: The notification disappears after a few seconds.

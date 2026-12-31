@@ -5,108 +5,126 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ReadingQuizSessionTest {
+    // Each page is its own chapter and has 100 words, so a passage is two pages
     private val pages = (0..5).map { index -> List(100) { "word$index" }.joinToString(" ") }
-    private fun read(session: ReadingQuizSession, index: Int) {
-        fun page(i: Int) = DynamicPageSlice(pages[i], 0, pages[i].length, 100)
-        session.pageRead(index, page(index), { pages[it] }) {
-            ((index + 1)..pages.lastIndex).asSequence().map { it to page(it) }
-        }
-    }
-    private fun quiz(id: String) = GeneratedQuiz(id, ReadingQuestion("Question?", listOf("a","b","c","d"), 0, "a"))
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    private val calls = mutableListOf<String>()
 
-    @Test fun reflowKeepsOffsetsAndLookaheadIncludesWholeLastPage() {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-        val calls = mutableListOf<String>()
-        val first = "Read me."
-        val ahead = List(250) { "next" }.joinToString(" ")
-        val source = first + " " + ahead
-        val session = ReadingQuizSession(scope) { calls += it; quiz("one") }
-        try {
-            session.pageRead(0, DynamicPageSlice(first, 0, first.length, 2), { source }) {
-                sequenceOf(0 to DynamicPageSlice(ahead, first.length + 1, source.length, 250))
-            }
-            assertEquals(source, calls.single())
-            session.pageRead(0, DynamicPageSlice(source, 0, source.length, 252), { source }) { emptySequence() }
-            assertEquals(1, calls.size)
-        } finally { scope.cancel() }
+    private fun slice(i: Int) = DynamicPageSlice(pages[i], 0, pages[i].length, 100)
+    private fun passage(vararg index: Int) = index.joinToString("\n\n") { pages[it] }
+    private fun quiz(id: String) = GeneratedQuiz(id, ReadingQuestion("Question?", listOf("a", "b", "c", "d"), 0, "a"))
+    private fun session() = ReadingQuizSession(scope) { calls += it; quiz(calls.size.toString()) }
+
+    private fun show(s: ReadingQuizSession, i: Int) = s.pageShown(i, slice(i), { pages[it] }) {
+        ((i + 1)..pages.lastIndex).asSequence().map { it to slice(it) }
     }
 
-    // AC-partial: UC-007/AC-9
-    @Test fun failedSegmentRetriesWhileNewProgressGetsItsOwnQuestion() = runBlocking {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    // Shows a page, waits long enough, then presses Next
+    private fun read(s: ReadingQuizSession, i: Int) {
+        show(s, i)
+        s.pageTimed(i, slice(i), { pages[it] }, false)
+        s.leave(i, slice(i)) { pages[it] }
+    }
+
+    // Presses Next before the minimum reading time
+    private fun skip(s: ReadingQuizSession, i: Int) {
+        show(s, i)
+        s.leave(i, slice(i)) { pages[it] }
+    }
+
+    // AC: UC-007/AC-2
+    @Test fun aPassageIsSentOnceAsSoonAsItBegins() {
+        val s = session()
+        show(s, 0)
+        show(s, 0)
+        assertEquals(listOf(passage(0, 1)), calls)
+    }
+
+    // AC: UC-007/AC-3, UC-007/AC-10
+    // AC-partial: UC-007/AC-1, UC-007/AC-6
+    @Test fun theQuestionWaitsUntilTheWholePassageIsRead() {
+        val s = session()
+        read(s, 0)
+        assertFalse(s.openOnNext())
+        read(s, 1)
+        assertTrue(s.openOnNext())
+    }
+
+    // AC: UC-007/AC-4
+    @Test fun skippingAnUnreadPageStartsANewPassage() {
+        val s = session()
+        show(s, 0)
+        skip(s, 0)
+        show(s, 1)
+        assertEquals(listOf(passage(0, 1), passage(1, 2)), calls)
+        assertFalse(s.openOnNext())
+    }
+
+    // AC: UC-007/AC-11
+    @Test fun rereadingKeepsThePassage() {
+        val s = session()
+        read(s, 0)
+        skip(s, 0)
+        read(s, 1)
+        assertEquals(1, calls.size)
+        assertTrue(s.openOnNext())
+    }
+
+    // AC: UC-007/AC-12
+    @Test fun aCompletedPassageSurvivesALaterSkip() {
+        val s = session()
+        read(s, 0)
+        read(s, 1)
+        skip(s, 2)
+        assertTrue(s.openOnNext())
+        assertEquals("1", s.ready?.id)
+    }
+
+    // AC-partial: UC-007/AC-7, UC-007/AC-8
+    @Test fun aQuestionCanOnlyBeAnsweredOnce() {
+        val s = session()
+        read(s, 0)
+        read(s, 1)
+        assertTrue(s.openOnNext())
+        var answers = 0
+        s.answer(true) { _, _ -> answers++ }
+        s.answer(true) { _, _ -> answers++ }
+        assertEquals(1, answers)
+        assertTrue(s.finish())
+        assertNull(s.ready)
+    }
+
+    // AC: UC-007/AC-9
+    @Test fun aFailedGenerationRetriesTheSamePassage() = runBlocking {
         val retry = CompletableDeferred<Unit>()
-        val calls = mutableListOf<String>()
-        val session = ReadingQuizSession(scope, { retry.await() }) {
+        val s = ReadingQuizSession(scope, { retry.await() }) {
             calls += it
             if (calls.size == 1) error("offline")
-            quiz(calls.size.toString())
+            quiz("ok")
         }
-        try {
-            read(session, 0)
-            assertEquals(pages.take(3).joinToString("\n\n"), calls.single())
-            read(session, 0)
-            read(session, 1)
-            read(session, 2)
-            assertEquals(1, calls.size)
-            read(session, 3)
-            assertEquals(pages.drop(3).joinToString("\n\n"), calls[1])
-            retry.complete(Unit)
-            yield()
-            assertEquals(3, calls.size)
-            assertEquals(calls[0], calls[2])
-            read(session, 0)
-            read(session, 3)
-            assertEquals(3, calls.size)
-        } finally { scope.cancel() }
-    }
-
-    // AC-partial: UC-007/AC-6, UC-007/AC-9
-    @Test fun stopCancelsRetryAndResumeRetainsCoveredPages() = runBlocking {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-        var calls = 0
-        val retry = CompletableDeferred<Unit>()
-        val session = ReadingQuizSession(scope, { retry.await() }) {
-            calls++
-            if (calls == 1) error("offline")
-            quiz("tail")
-        }
-        try {
-            read(session, 5)
-            session.stop()
-            retry.complete(Unit)
-            yield()
-            assertEquals(1, calls)
-            session.resume()
-            assertEquals(2, calls)
-            read(session, 5)
-            assertEquals(2, calls)
-            assertTrue(session.openOnNext())
-            var answers = 0
-            repeat(2) { session.answer(true) { _, _ -> answers++ } }
-            assertEquals(1, answers)
-            assertTrue(session.finish())
-            assertNull(session.ready)
-        } finally { scope.cancel() }
+        read(s, 0)
+        read(s, 1)
+        assertNotNull(s.errorMessage)
+        assertFalse(s.openOnNext())
+        retry.complete(Unit)
+        yield()
+        assertEquals(listOf(passage(0, 1), passage(0, 1)), calls)
+        assertTrue(s.openOnNext())
     }
 
     // AC-partial: UC-007/AC-2
-    @Test fun bookSwitchDiscardsLateResultsAndRequestsAreSerialized() = runBlocking {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-        val result = CompletableDeferred<GeneratedQuiz>()
-        var calls = 0
-        val old = ReadingQuizSession(scope) { calls++; result.await() }
-        try {
-            read(old, 0)
-            read(old, 3)
-            assertEquals(1, calls)
-            old.stop()
-            val next = ReadingQuizSession(scope) { quiz("new-book") }
-            read(next, 5)
-            result.complete(quiz("old-book"))
-            yield()
-            assertNull(old.ready)
-            assertEquals("new-book", next.ready?.id)
-            assertEquals(1, calls)
-        } finally { scope.cancel() }
+    @Test fun requestsRunOneAtATime() = runBlocking {
+        val first = CompletableDeferred<GeneratedQuiz>()
+        val s = ReadingQuizSession(scope) {
+            calls += it
+            if (calls.size == 1) first.await() else quiz("second")
+        }
+        read(s, 0)
+        read(s, 1)
+        show(s, 2)
+        assertEquals(1, calls.size)
+        first.complete(quiz("first"))
+        yield()
+        assertEquals(listOf(passage(0, 1), passage(2, 3)), calls)
     }
 }
