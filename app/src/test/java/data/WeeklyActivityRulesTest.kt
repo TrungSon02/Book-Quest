@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class WeeklyActivityRulesTest {
+    // AC-partial: UC-006/AC-2, UC-006/AC-3
     @Test fun emptyWeekHasSevenDaysAndTodayIsPending() {
         val week = WeeklyActivityRules.build(LocalDate.parse("2026-12-09"), emptyList())
         assertEquals(LocalDate.parse("2026-12-07"), week.weekStart)
@@ -14,6 +15,7 @@ class WeeklyActivityRulesTest {
         assertEquals(listOf(MISSED, MISSED, TODAY_PENDING, FUTURE, FUTURE, FUTURE, FUTURE),
             week.days.map { it.status })
     }
+    // AC-partial: UC-006/AC-2
     @Test fun qualifiedDaysAreUniqueAndFutureRowsDoNotCount() {
         val week = WeeklyActivityRules.build(LocalDate.parse("2026-12-09"),
             listOf("2026-12-06", "2026-12-07", "2026-12-07", "2026-12-09", "2026-12-10", "bad"))

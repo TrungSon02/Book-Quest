@@ -19,6 +19,7 @@ class BookPurchaseRulesTest {
         assertFalse(BookPurchaseRules.isLocked(price = 150, isOwned = true))
     }
 
+    // AC-partial: UC-010/AC-13
     @Test
     fun canAffordAndShortfallCalculateCorrectly() {
         assertTrue(BookPurchaseRules.canAfford(coinBalance = 150, price = 150))
@@ -31,6 +32,7 @@ class BookPurchaseRulesTest {
         assertEquals(45, BookPurchaseRules.shortfall(coinBalance = 105, price = 150))
     }
 
+    // AC-partial: UC-010/AC-2
     @Test
     fun transactionDescriptionIncludesBookTitle() {
         assertEquals(

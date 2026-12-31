@@ -31,6 +31,7 @@ class ReadingQuizSessionTest {
         } finally { scope.cancel() }
     }
 
+    // AC-partial: UC-007/AC-9
     @Test fun failedSegmentRetriesWhileNewProgressGetsItsOwnQuestion() = runBlocking {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val retry = CompletableDeferred<Unit>()
@@ -59,6 +60,7 @@ class ReadingQuizSessionTest {
         } finally { scope.cancel() }
     }
 
+    // AC-partial: UC-007/AC-6, UC-007/AC-9
     @Test fun stopCancelsRetryAndResumeRetainsCoveredPages() = runBlocking {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         var calls = 0
@@ -87,6 +89,7 @@ class ReadingQuizSessionTest {
         } finally { scope.cancel() }
     }
 
+    // AC-partial: UC-007/AC-2
     @Test fun bookSwitchDiscardsLateResultsAndRequestsAreSerialized() = runBlocking {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val result = CompletableDeferred<GeneratedQuiz>()

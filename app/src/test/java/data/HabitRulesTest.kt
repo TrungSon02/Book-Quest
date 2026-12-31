@@ -9,6 +9,7 @@ class HabitRulesTest {
     private fun active(stage: HabitStage, day: Int) =
         HabitState(stage, day, HabitStatus.ACTIVE)
 
+    // AC-partial: UC-008/AC-2, UC-008/AC-3, UC-008/AC-4
     @Test
     fun completingADayMovesToTheNextDay() {
         assertEquals(
@@ -17,6 +18,7 @@ class HabitRulesTest {
         )
     }
 
+    // AC: UC-008/AC-5
     @Test
     fun completingDaySevenOfInitialStartsReadingStage() {
         assertEquals(
@@ -25,6 +27,7 @@ class HabitRulesTest {
         )
     }
 
+    // AC: UC-008/AC-5
     @Test
     fun completingDaySevenOfReadingStartsNormalStage() {
         assertEquals(
@@ -33,6 +36,7 @@ class HabitRulesTest {
         )
     }
 
+    // AC-partial: UC-008/AC-8
     @Test
     fun completingDaySevenOfNormalFinishesTheProgram() {
         assertEquals(
@@ -58,6 +62,7 @@ class HabitRulesTest {
         assertEquals(HabitStage.NORMAL, state.stage)
     }
 
+    // AC-partial: UC-008/AC-6
     @Test
     fun oneMissedDayKeepsTheCurrentDay() {
         assertEquals(
@@ -66,6 +71,7 @@ class HabitRulesTest {
         )
     }
 
+    // AC-partial: UC-008/AC-6
     @Test
     fun twoMissedDaysResetTheCurrentStage() {
         assertEquals(
@@ -82,6 +88,7 @@ class HabitRulesTest {
         )
     }
 
+    // AC-partial: UC-008/AC-7
     @Test
     fun fiveMissedDaysResetTheWholeProgram() {
         assertEquals(

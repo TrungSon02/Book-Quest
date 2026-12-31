@@ -4,12 +4,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PageReadingTrackerTest {
+    // AC-partial: UC-007/AC-1
     @Test fun sharedTimeRule() {
         assertEquals(3000L, ReadingTimeRules.minimumMillis(10))
         assertEquals(3000L, ReadingTimeRules.minimumMillis(30))
         assertEquals(25000L, ReadingTimeRules.minimumMillis(250))
     }
 
+    // AC-partial: UC-007/AC-1, UC-007/AC-11
     @Test fun creditOnceAndReread() {
         val credits = mutableListOf<Int>()
         val tracker = PageReadingTracker { credits.add(it) }

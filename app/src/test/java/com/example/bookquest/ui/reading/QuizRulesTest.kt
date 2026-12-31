@@ -9,6 +9,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 class QuizRulesTest {
+    // AC-partial: UC-007/AC-13
     @Test fun mixedSectionsAndFallbackNames() {
         val sections = QuizSections.read("""<body epub:type="bodymatter"><section epub:type="preface"><p>Intro</p></section><section epub:type="chapter"><h1>Chapter One</h1><p>Story</p></section></body>""", "book.xhtml", null, false)
         assertFalse(sections.single { "Intro" in it.text }.eligible)
@@ -19,6 +20,7 @@ class QuizRulesTest {
         assertTrue(QuizSections.read("<h1>Prologue</h1><p>Story</p>", "c.xhtml", null, false).all { it.eligible })
     }
 
+    // AC-partial: UC-007/AC-13
     @Test fun bundledFrontMatterRemainsVisibleAndIneligible() {
         for (name in listOf("08-deep-work.epub", "09-psychology-of-money.epub")) {
             val asset = File("src/main/assets/book_data/$name")
@@ -82,6 +84,7 @@ class QuizRulesTest {
         assertTrue(chapters.first { it.pages.joinToString(" ").contains("Before the contents.") }.quizEligible)
     }
 
+    // AC-partial: UC-007/AC-13
     @Test fun tocFallbackRequiresALabelAndInternalLinks() {
         val sections = QuizSections.read(
             """<div><p><span>Table of Contents</span></p>

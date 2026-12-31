@@ -62,6 +62,7 @@ class BookProgressCountsTest {
         assertEquals(BookProgressCounts(0, 0), counts(1))
     }
 
+    // AC-partial: UC-006/AC-1
     @Test
     fun zeroPercentCountsAsStartedButOnlyExact100CountsAsCompleted() = runBlocking {
         save(1, 1, 0.0)

@@ -88,7 +88,7 @@ This table provides the reverse lookup: starting from a use case, identify the b
 | UC-011: Manage Reading Reminders | BR-001, BR-002 |
 | UC-012: Manage Account Settings | BR-001, BR-002, BR-003, BR-004 |
 | UC-013: View Coin Transaction History | BR-001, BR-003 |
-| UC-014: Complete Daily Challenge | BR-001, BR-003 |
+| UC-014: Complete Daily Challenge | BR-001, BR-003, BR-004 |
 
 ## 4. Acceptance Criteria Traceability Convention
 

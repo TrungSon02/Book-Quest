@@ -26,6 +26,7 @@ class ReadingStatisticsStateTest {
             ReadingStatisticsState.Success(b)), states)
     }
 
+    // AC-partial: UC-006/AC-4
     @Test fun failedQueryIsErrorNotZero() = runBlocking {
         val errors = mutableListOf<Throwable>()
         val states = observeStatisticsState({ flow { throw IllegalStateException("query failed") } },

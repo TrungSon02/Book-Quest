@@ -21,6 +21,8 @@ import java.net.URL
 class QuizReaderTest {
     @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
 
+    // AC: UC-007/AC-6, UC-007/AC-7, UC-007/AC-8
+    // AC-partial: UC-007/AC-1
     @Test fun backgroundTimeDoesNotQualifyAndFinalPageCanShowQuestion() {
         val calls = CopyOnWriteArrayList<String>()
         val credited = CopyOnWriteArrayList<Int>()
@@ -60,6 +62,7 @@ class QuizReaderTest {
         assertEquals(listOf(4), credited.toList())
     }
 
+    // AC: UC-007/AC-9
     @Test fun automaticRetryPreservesPassageAndNavigationContinues() {
         val calls = CopyOnWriteArrayList<String>()
         val hold = CompletableDeferred<GeneratedQuiz>()
@@ -85,6 +88,8 @@ class QuizReaderTest {
         assertEquals(calls.first(), calls.last())
     }
 
+    // AC: UC-007/AC-7, UC-007/AC-13
+    // AC-partial: UC-007/AC-2, UC-007/AC-10
     @Test fun tocPagesNeverEnterTheHttpPassageAndRetryKeepsExactly316StoryWords() {
         val bridge = androidx.test.platform.app.InstrumentationRegistry.getArguments()
             .getString("quizBridge") == "true"

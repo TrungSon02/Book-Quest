@@ -85,6 +85,7 @@ class ReadingSessionTrackerTest {
         } finally { scope.cancel() }
     }
 
+    // AC-partial: UC-006/AC-1
     @Test fun periodicCheckpointRunsWithoutUserNavigation() = runBlocking {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val store = FakeStore()
@@ -104,6 +105,7 @@ class ReadingSessionTrackerTest {
         } finally { scope.cancel() }
     }
 
+    // AC-partial: UC-006/AC-1
     @Test fun wordsArePersistedImmediatelyAndScopedToSession() = runBlocking {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val store = FakeStore().apply { failNextInsert = true }

@@ -32,7 +32,7 @@
 ## 4. Main Flow
 
 1. The system forms a passage starting from the current page.
-2. The system immediately sends the passage to the AI model in the background. The user can keep reading while the question is generated.
+2. The system queues the passage for the AI model in the background. Requests are processed one at a time. The user can keep reading while the question is generated.
 3. The system tracks how long each page is visible.
 4. When the user clicks Next Page after a valid read, the system records that page's part of the passage as read.
 5. When the whole passage has been read, the passage is completed, and the next passage begins at the first unread eligible page after it.
@@ -99,7 +99,7 @@ Then the system records that page's content as read.
 
 Given a new passage of at least 200 words has begun,
 When the passage is formed,
-Then the system sends it to the AI model in the background
+Then the system queues it for the AI model in the background, processing one request at a time
 And the user can continue reading without waiting.
 
 ### AC-3: Show Question Only After the Passage Is Read

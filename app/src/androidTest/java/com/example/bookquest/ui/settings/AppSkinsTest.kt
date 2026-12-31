@@ -47,6 +47,7 @@ class AppSkinsTest {
         }
     }
 
+    // AC: UC-010/AC-9
     @Test fun shopKeepsBothProductsAndUpdatesTheSharedBalance() {
         val id = createUser()
         var opened = false
@@ -79,6 +80,7 @@ class AppSkinsTest {
         return id
     }
 
+    // AC: UC-010/AC-12, UC-010/AC-13
     @Test fun lockedSkinPreviewWorksWithoutEnoughCoinsAndChangesNothing() {
         val id = openShop()
         compose.onNodeWithText("Galaxy").performScrollTo().performClick()
@@ -98,6 +100,8 @@ class AppSkinsTest {
         }
     }
 
+    // AC: UC-010/AC-8, UC-010/AC-12
+    // AC-partial: UC-010/AC-5, UC-010/AC-7
     @Test fun buyingDoesNotEquipAndPreviewCanBeDiscarded() {
         openShop()
         compose.onNodeWithText("Apply").assertIsNotEnabled()
@@ -121,5 +125,14 @@ class AppSkinsTest {
         compose.onNodeWithText("Apply Sakura").performClick()
         waitFor("Apply")
         compose.onNodeWithText("Apply").assertIsNotEnabled()
+    }
+
+    // Preview images are not checked
+    // AC-partial: UC-010/AC-3
+    @Test fun skinListShowsNamePriceOwnershipAndCurrentSkin() {
+        openShop()
+        listOf("Free", "Active", "Forest", "100 coins", "Owned").forEach {
+            compose.onNodeWithText(it).assertExists()
+        }
     }
 }
