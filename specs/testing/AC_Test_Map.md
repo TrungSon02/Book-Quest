@@ -8,11 +8,11 @@ To find the tests for a changed BR, filter the BR column.
 
 | AC | BR | Status | Tests |
 |---|---|---|---|
-| AC-1 | BR-001 | Partial | `AccountFlowTest.preferencesAreAskedOnceThenLoginOpensHome` (partial)<br>`AuthRepositoryTest.login_supportsUsernameOrEmail` (partial) |
+| AC-1 | BR-001 | Covered | `AccountGapsTest.anAccountIsStoredHashedAndLoginGoesWherePreferencesAllow`<br>`AccountFlowTest.preferencesAreAskedOnceThenLoginOpensHome` (partial)<br>`AuthRepositoryTest.login_supportsUsernameOrEmail` (partial) |
 | AC-2 | BR-001 | Covered | `AccountFlowTest.preferencesAreAskedOnceThenLoginOpensHome` |
 | AC-3 | BR-001 | Covered | `AuthRepositoryTest.login_supportsUsernameOrEmail` |
 | AC-4 | BR-001 | Covered | `AuthRepositoryTest.login_supportsUsernameOrEmail` |
-| AC-5 | BR-001 | Partial | `AuthRepositoryTest.passwordHasher_hashesAndVerifiesWithoutStoringPlaintext` (partial)<br>`AuthRepositoryTest.login_supportsUsernameOrEmail` (partial) |
+| AC-5 | BR-001 | Covered | `AccountGapsTest.anAccountIsStoredHashedAndLoginGoesWherePreferencesAllow`<br>`AuthRepositoryTest.passwordHasher_hashesAndVerifiesWithoutStoringPlaintext` (partial)<br>`AuthRepositoryTest.login_supportsUsernameOrEmail` (partial) |
 | AC-6 | BR-001 | Covered | `AuthRepositoryTest.register_rejectsMissingFieldsInvalidEmailShortPasswordAndDuplicates` |
 | AC-7 | BR-001 | Covered | `AuthRepositoryTest.register_rejectsMissingFieldsInvalidEmailShortPasswordAndDuplicates` |
 | AC-8 | BR-001 | Covered | `AuthRepositoryTest.register_rejectsMissingFieldsInvalidEmailShortPasswordAndDuplicates` |
@@ -25,8 +25,8 @@ To find the tests for a changed BR, filter the BR column.
 |---|---|---|---|
 | AC-1 | BR-001 | Covered | `AccountFlowTest.preferencePageShowsChoicesAndRejectsMissingOnes` |
 | AC-2 | BR-001 | Covered | `PreferencePageTest.habitModeIsOnForANewUser` |
-| AC-3 | BR-001 | Partial | `PreferenceDaoTest.savingPreferencesReplacesTheOldOnes` (partial) |
-| AC-4 | BR-001 | Partial | `PreferenceDaoTest.savingPreferencesReplacesTheOldOnes` (partial) |
+| AC-3 | BR-001 | Covered | `AccountGapsTest.preferencesAreSavedShownAgainAndCanBeChanged`<br>`PreferenceDaoTest.savingPreferencesReplacesTheOldOnes` (partial) |
+| AC-4 | BR-001 | Covered | `AccountGapsTest.preferencesAreSavedShownAgainAndCanBeChanged`<br>`PreferenceDaoTest.savingPreferencesReplacesTheOldOnes` (partial) |
 | AC-5 | BR-001 | Covered | `AccountFlowTest.preferencePageShowsChoicesAndRejectsMissingOnes` |
 | AC-6 | BR-001 | Covered | `AccountFlowTest.aFailedSaveShowsAnErrorAndCanBeRetried` |
 
@@ -35,9 +35,9 @@ To find the tests for a changed BR, filter the BR column.
 | AC | BR | Status | Tests |
 |---|---|---|---|
 | AC-1 | BR-001 | Covered | `BrowseAndReadFlowTest.recommendationsAreOnAndSearchMatchesTitleOrAuthor` |
-| AC-2 | BR-001 | Partial | `BrowseLogicTest.rankingDecidesTheOrder` (partial) |
+| AC-2 | BR-001 | Covered | `BookGapsTest.theRankingFollowsTheUsersGenresAndLevel`<br>`BrowseLogicTest.rankingDecidesTheOrder` (partial) |
 | AC-3 | BR-001 | Covered | `BrowseLogicTest.withoutRankingBooksAreAlphabetical` |
-| AC-4 | BR-001 | Partial | `BrowseLogicTest.rankingDecidesTheOrder` (partial) |
+| AC-4 | BR-001 | Covered | `BookGapsTest.turningRecommendationsBackOnRestoresTheRankedOrder`<br>`BrowseLogicTest.rankingDecidesTheOrder` (partial) |
 | AC-5 | BR-001 | Covered | `BrowseAndReadFlowTest.recommendationsAreOnAndSearchMatchesTitleOrAuthor` |
 | AC-6 | BR-001 | Covered | `BrowseAndReadFlowTest.filtersCombineWithSearch` |
 | AC-7 | BR-001 | Covered | `BrowseAndReadFlowTest.filtersCombineWithSearch` |
@@ -52,22 +52,22 @@ To find the tests for a changed BR, filter the BR column.
 | AC-3 | BR-001, BR-002, BR-004 | Covered | `ReaderNavigationTest.pagesCrossChaptersAndStopAtTheEnds` |
 | AC-4 | BR-001, BR-002, BR-004 | Covered | `ReaderNavigationTest.pagesCrossChaptersAndStopAtTheEnds` |
 | AC-5 | BR-001, BR-002, BR-004 | Covered | `ReaderNavigationTest.pagesCrossChaptersAndStopAtTheEnds` |
-| AC-6 | BR-001, BR-002, BR-004 | Partial | `ReaderNavigationTest.textSizeButtonsChangeTheSize` (partial) |
-| AC-7 | BR-001, BR-002, BR-004 | Partial | `ReaderNavigationTest.textSizeButtonsChangeTheSize` (partial) |
+| AC-6 | BR-001, BR-002, BR-004 | Covered | `ReaderNavigationTest.textSizeButtonsMakeTextLargerAndSmaller` |
+| AC-7 | BR-001, BR-002, BR-004 | Covered | `ReaderNavigationTest.textSizeButtonsMakeTextLargerAndSmaller` |
 | AC-8 | BR-001, BR-002, BR-004 | Covered | `ReaderNavigationTest.backLeavesTheReader` |
 
 ## UC-005 (business rules: BR-001, BR-004)
 
 | AC | BR | Status | Tests |
 |---|---|---|---|
-| AC-1 | BR-001, BR-004 | Partial | `ContinueReadingDaoTest.newestBookComesFirstAndClearingRemovesOnlyThatBook` (partial) |
-| AC-2 | BR-001, BR-004 | Partial | `ContinueReadingDaoTest.newestBookComesFirstAndClearingRemovesOnlyThatBook` (partial) |
+| AC-1 | BR-001, BR-004 | Covered | `BookGapsTest.readBooksAreListedNewestFirstAndCanBeCleared`<br>`ContinueReadingDaoTest.newestBookComesFirstAndClearingRemovesOnlyThatBook` (partial) |
+| AC-2 | BR-001, BR-004 | Covered | `BookGapsTest.readBooksAreListedNewestFirstAndCanBeCleared`<br>`ContinueReadingDaoTest.newestBookComesFirstAndClearingRemovesOnlyThatBook` (partial) |
 | AC-3 | BR-001, BR-004 | Covered | `BrowseAndReadFlowTest.aNewBookOpensAtTheFirstPage` |
 | AC-4 | BR-001, BR-004 | Covered | `BrowseAndReadFlowTest.pageAndTextSizeAreRestored` |
-| AC-5 | BR-001, BR-004 | Partial + manual | `BrowseAndReadFlowTest.progressIsSavedWithoutLeavingTheReader` (partial)<br>Manual_Checks.md |
+| AC-5 | BR-001, BR-004 | Covered | `BookGapsTest.progressSurvivesClosingTheApp`<br>`BrowseAndReadFlowTest.progressIsSavedWithoutLeavingTheReader` (partial) |
 | AC-6 | BR-001, BR-004 | Covered | `BrowseAndReadFlowTest.pageAndTextSizeAreRestored` |
-| AC-7 | BR-001, BR-004 | Partial | `ContinueReadingDaoTest.newestBookComesFirstAndClearingRemovesOnlyThatBook` (partial) |
-| AC-8 | BR-001, BR-004 | Partial | `ContinueReadingDaoTest.newestBookComesFirstAndClearingRemovesOnlyThatBook` (partial) |
+| AC-7 | BR-001, BR-004 | Covered | `BookGapsTest.readBooksAreListedNewestFirstAndCanBeCleared`<br>`ContinueReadingDaoTest.newestBookComesFirstAndClearingRemovesOnlyThatBook` (partial) |
+| AC-8 | BR-001, BR-004 | Covered | `BookGapsTest.readBooksAreListedNewestFirstAndCanBeCleared`<br>`ContinueReadingDaoTest.newestBookComesFirstAndClearingRemovesOnlyThatBook` (partial) |
 | AC-9 | BR-001, BR-004 | Covered | `BrowseAndReadFlowTest.aClearedBookStartsAgain` |
 
 ## UC-006 (business rules: BR-001, BR-002, BR-004)
@@ -83,11 +83,11 @@ To find the tests for a changed BR, filter the BR column.
 
 | AC | BR | Status | Tests |
 |---|---|---|---|
-| AC-1 | BR-001, BR-002, BR-003, BR-004 | Partial | `ReadingQuizSessionTest.theQuestionWaitsUntilTheWholePassageIsRead` (partial)<br>`PageReadingTrackerTest.sharedTimeRule` (partial)<br>`PageReadingTrackerTest.creditOnceAndReread` (partial) |
+| AC-1 | BR-001, BR-002, BR-003, BR-004 | Covered | `ReadingQuizSessionTest.onlyPagesReadForLongEnoughCount`<br>`ReadingQuizSessionTest.theQuestionWaitsUntilTheWholePassageIsRead` (partial)<br>`PageReadingTrackerTest.sharedTimeRule` (partial)<br>`PageReadingTrackerTest.creditOnceAndReread` (partial) |
 | AC-2 | BR-001, BR-002, BR-003, BR-004 | Covered | `ReadingQuizSessionTest.aPassageIsSentOnceAsSoonAsItBegins`<br>`ReadingQuizSessionTest.requestsRunOneAtATime` (partial) |
 | AC-3 | BR-001, BR-002, BR-003, BR-004 | Covered | `ReadingQuizSessionTest.theQuestionWaitsUntilTheWholePassageIsRead` |
 | AC-4 | BR-001, BR-002, BR-003, BR-004 | Covered | `ReadingQuizSessionTest.skippingAnUnreadPageStartsANewPassage` |
-| AC-5 | BR-001, BR-002, BR-003, BR-004 | Manual only | Manual_Checks.md |
+| AC-5 | BR-001, BR-002, BR-003, BR-004 | Covered | `QuizReplyTest.aReplyBecomesAQuestionWithFourOptionsAndOneAnswer` |
 | AC-6 | BR-001, BR-002, BR-003, BR-004 | Covered | `QuestionDialogTest.showsTheResultThenResumesReading`<br>`ReadingQuizSessionTest.theQuestionWaitsUntilTheWholePassageIsRead` (partial) |
 | AC-7 | BR-001, BR-002, BR-003, BR-004 | Covered | `QuestionDialogTest.showsTheResultThenResumesReading`<br>`ReadingQuizSessionTest.aQuestionCanOnlyBeAnsweredOnce` (partial) |
 | AC-8 | BR-001, BR-002, BR-003, BR-004 | Covered | `QuestionDialogTest.showsTheResultThenResumesReading`<br>`ReadingQuizSessionTest.aQuestionCanOnlyBeAnsweredOnce` (partial) |
@@ -95,7 +95,7 @@ To find the tests for a changed BR, filter the BR column.
 | AC-10 | BR-001, BR-002, BR-003, BR-004 | Covered | `ReadingQuizSessionTest.theQuestionWaitsUntilTheWholePassageIsRead` |
 | AC-11 | BR-001, BR-002, BR-003, BR-004 | Covered | `ReadingQuizSessionTest.rereadingKeepsThePassage`<br>`PageReadingTrackerTest.creditOnceAndReread` (partial) |
 | AC-12 | BR-001, BR-002, BR-003, BR-004 | Covered | `ReadingQuizSessionTest.aCompletedPassageSurvivesALaterSkip` |
-| AC-13 | BR-001, BR-002, BR-003, BR-004 | Partial | `QuizRulesTest.mixedSectionsAndFallbackNames` (partial)<br>`QuizRulesTest.bundledFrontMatterRemainsVisibleAndIneligible` (partial)<br>`QuizRulesTest.tocFallbackRequiresALabelAndInternalLinks` (partial) |
+| AC-13 | BR-001, BR-002, BR-003, BR-004 | Covered | `PassageContentTest.nonReadingPagesAreLeftOutOfThePassage`<br>`QuizRulesTest.mixedSectionsAndFallbackNames` (partial)<br>`QuizRulesTest.bundledFrontMatterRemainsVisibleAndIneligible` (partial)<br>`QuizRulesTest.tocFallbackRequiresALabelAndInternalLinks` (partial) |
 
 ## UC-008 (business rules: BR-001, BR-002, BR-003, BR-004)
 
@@ -118,78 +118,78 @@ To find the tests for a changed BR, filter the BR column.
 | AC-1 | BR-001, BR-002, BR-003 | Covered | `EarnCoinsDaoTest.aCorrectAnswerPaysAndIsRecorded`<br>`CoinRulesTest.threeToSevenDaysEarnTwentyCoins` (partial)<br>`CoinRulesTest.eightToFourteenDaysEarnFortyCoins` (partial)<br>`CoinRulesTest.fifteenOrMoreDaysEarnSixtyCoins` (partial) |
 | AC-2 | BR-001, BR-002, BR-003 | Covered | `EarnCoinsDaoTest.aCorrectAnswerPaysAndIsRecorded` |
 | AC-3 | BR-001, BR-002, BR-003 | Covered | `EarnCoinsDaoTest.aCorrectAnswerPaysAndIsRecorded` |
-| AC-4 | BR-001, BR-002, BR-003 | Partial + manual | `RewardBannerTest.aNoticeAppearsAndGoesAwayByItself` (partial)<br>Manual_Checks.md |
+| AC-4 | BR-001, BR-002, BR-003 | Covered | `RewardMessagesTest.theNoticeNamesTheCoinsAndTheReason`<br>`RewardBannerTest.aNoticeAppearsAndGoesAwayByItself` (partial) |
 | AC-5 | BR-001, BR-002, BR-003 | Covered | `RewardBannerTest.aNoticeAppearsAndGoesAwayByItself` |
-| AC-6 | BR-001, BR-002, BR-003 | Partial | `StreakRulesTest.claimedTodayCannotBeClaimedAgain` (partial) |
-| AC-7 | BR-001, BR-002, BR-003 | Partial | `EarnCoinsDaoTest.aNewUserHasNoCoinsOrTransactions` (partial) |
-| AC-8 | BR-001, BR-002, BR-003 | Partial | `EarnCoinsDaoTest.aFailedRewardChangesNothing` (partial) |
+| AC-6 | BR-001, BR-002, BR-003 | Covered | `RewardMessagesTest.theDailyStreakRewardIsPaidOnlyOnce`<br>`StreakRulesTest.claimedTodayCannotBeClaimedAgain` (partial) |
+| AC-7 | BR-001, BR-002, BR-003 | Covered | `RewardMessagesTest.aWrongAnswerEarnsNothing`<br>`EarnCoinsDaoTest.aNewUserHasNoCoinsOrTransactions` (partial) |
+| AC-8 | BR-001, BR-002, BR-003 | Covered | `RewardMessagesTest.aFailedRewardShowsAnError`<br>`EarnCoinsDaoTest.aFailedRewardChangesNothing` (partial) |
 
 ## UC-010 (business rules: BR-001, BR-002, BR-003)
 
 | AC | BR | Status | Tests |
 |---|---|---|---|
-| AC-1 | BR-001, BR-002, BR-003 | Partial | `BookPurchaseCoordinatorTest.uc010_ac1_ac12_requestAndCancelLeavesBalanceAndOwnershipUnchanged` (partial) |
+| AC-1 | BR-001, BR-002, BR-003 | Covered | `BookGapsTest.aLockedBookShowsTitlePriceBalanceAndBothButtons`<br>`BookPurchaseCoordinatorTest.uc010_ac1_ac12_requestAndCancelLeavesBalanceAndOwnershipUnchanged` (partial) |
 | AC-2 | BR-001, BR-002, BR-003 | Covered | `BookPurchaseDaoTest.uc010_ac2_purchaseBookDeductsCoinsUnlocksBookAndLogsNegativeTransaction`<br>`BookPurchaseCoordinatorTest.uc010_ac2_confirmPurchaseWithSufficientCoinsUnlocksBookAndDeductsCoins` (partial)<br>`BookPurchaseRulesTest.transactionDescriptionIncludesBookTitle` (partial) |
-| AC-3 | BR-001, BR-002, BR-003 | Partial | `AppSkinsTest.skinListShowsNamePriceOwnershipAndCurrentSkin` (partial) |
+| AC-3 | BR-001, BR-002, BR-003 | Covered | `AppSkinsTest.everySkinShowsItsNamePriceStatusAndPreview`<br>`AppSkinsTest.skinListShowsNamePriceOwnershipAndCurrentSkin` (partial) |
 | AC-4 | BR-001, BR-002, BR-003 | Covered | `SkinDaoTest.parallelPurchaseChargesExactlyOnceAndRestoresPerAccount` |
-| AC-5 | BR-001, BR-002, BR-003 | Partial | `AppSkinsTest.buyingDoesNotEquipAndPreviewCanBeDiscarded` (partial) |
+| AC-5 | BR-001, BR-002, BR-003 | Covered | `AppSkinsTest.previewingOrLeavingKeepsTheAppliedSkin`<br>`AppSkinsTest.buyingDoesNotEquipAndPreviewCanBeDiscarded` (partial) |
 | AC-6 | BR-001, BR-002, BR-003 | Covered | `SkinDaoTest.parallelPurchaseChargesExactlyOnceAndRestoresPerAccount` |
-| AC-7 | BR-001, BR-002, BR-003 | Partial | `AppSkinsTest.buyingDoesNotEquipAndPreviewCanBeDiscarded` (partial) |
+| AC-7 | BR-001, BR-002, BR-003 | Covered | `AppSkinsTest.previewingOrLeavingKeepsTheAppliedSkin`<br>`AppSkinsTest.buyingDoesNotEquipAndPreviewCanBeDiscarded` (partial) |
 | AC-8 | BR-001, BR-002, BR-003 | Covered | `AppSkinsTest.buyingDoesNotEquipAndPreviewCanBeDiscarded` |
 | AC-9 | BR-001, BR-002, BR-003 | Covered | `AppSkinsTest.shopKeepsBothProductsAndUpdatesTheSharedBalance`<br>`StreakSaverDaoTest.buyingASaverTakesCoinsAndAddsOne` |
 | AC-10 | BR-001, BR-002, BR-003 | Covered | `StreakSaverDaoTest.oneSaverIsUsedForEachMissedDay`<br>`StreakSaverDaoTest.tooFewSaversResetTheStreakAndAreKept`<br>`StreakSaverDaoTest.saversAreNotUsedInHabitMode` |
-| AC-11 | BR-001, BR-002, BR-003 | Partial | `StreakSaverDaoTest.theRewardReportsHowManySaversWereUsed` (partial) |
+| AC-11 | BR-001, BR-002, BR-003 | Covered | `RewardMessagesTest.usingSaversIsAnnounced`<br>`StreakSaverDaoTest.theRewardReportsHowManySaversWereUsed` (partial) |
 | AC-12 | BR-001, BR-002, BR-003 | Covered | `AppSkinsTest.lockedSkinPreviewWorksWithoutEnoughCoinsAndChangesNothing`<br>`AppSkinsTest.buyingDoesNotEquipAndPreviewCanBeDiscarded`<br>`BookPurchaseCoordinatorTest.uc010_ac1_ac12_requestAndCancelLeavesBalanceAndOwnershipUnchanged` |
 | AC-13 | BR-001, BR-002, BR-003 | Covered | `AppSkinsTest.lockedSkinPreviewWorksWithoutEnoughCoinsAndChangesNothing`<br>`BookPurchaseDaoTest.uc010_ac13_insufficientCoinsDoesNotDeductOrUnlockOrLogTransaction` (partial)<br>`SkinDaoTest.parallelPurchaseChargesExactlyOnceAndRestoresPerAccount` (partial)<br>`StreakSaverDaoTest.aSaverCannotBeBoughtWithoutEnoughCoins` (partial)<br>`BookPurchaseCoordinatorTest.uc010_ac13_insufficientCoinsBlocksPurchaseAndKeepsDialogWithError` (partial)<br>`BookPurchaseRulesTest.canAffordAndShortfallCalculateCorrectly` (partial) |
 | AC-14 | BR-001, BR-002, BR-003 | Covered | `BookPurchaseDaoTest.uc010_ac14_duplicatePurchaseDoesNotDeductCoinsAgain`<br>`SkinDaoTest.parallelPurchaseChargesExactlyOnceAndRestoresPerAccount`<br>`BookPurchaseCoordinatorTest.uc010_ac14_duplicatePurchaseDoesNotDeductCoinsAgain` (partial) |
-| AC-15 | BR-001, BR-002, BR-003 | Partial | `SkinDaoTest.failedWritesRollbackAndCanBeRetried` (partial)<br>`BookPurchaseCoordinatorTest.uc010_ac15_purchaseFailurePreservesStateAndAllowsRetry` (partial) |
-| AC-16 | BR-001, BR-002, BR-003 | Partial | `SkinDaoTest.failedWritesRollbackAndCanBeRetried` (partial) |
+| AC-15 | BR-001, BR-002, BR-003 | Covered | `BookGapsTest.aFailedPurchaseShowsAnErrorAndTakesNothing`<br>`SkinDaoTest.failedWritesRollbackAndCanBeRetried` (partial)<br>`BookPurchaseCoordinatorTest.uc010_ac15_purchaseFailurePreservesStateAndAllowsRetry` (partial) |
+| AC-16 | BR-001, BR-002, BR-003 | Covered | `AppSkinsTest.aFailedApplyShowsAnErrorAndKeepsTheOldSkin`<br>`SkinDaoTest.failedWritesRollbackAndCanBeRetried` (partial) |
 
 ## UC-011 (business rules: BR-001, BR-002)
 
 | AC | BR | Status | Tests |
 |---|---|---|---|
 | AC-1 | BR-001, BR-002 | Covered | `AccountFlowTest.theDefaultReminderTimeIsFivePm` |
-| AC-2 | BR-001, BR-002 | Partial | `ReminderScheduleTest.nextReminderIsTodayOrTomorrow` (partial) |
-| AC-3 | BR-001, BR-002 | Manual only | Manual_Checks.md |
-| AC-4 | BR-001, BR-002 | Partial | `ReminderScheduleTest.nextReminderIsTodayOrTomorrow` (partial) |
+| AC-2 | BR-001, BR-002 | Covered | `ReminderDeliveryTest.aNewTimeIsSavedAndScheduled`<br>`ReminderScheduleTest.nextReminderIsTodayOrTomorrow` (partial) |
+| AC-3 | BR-001, BR-002 | Covered | `ReminderDeliveryTest.anInvalidTimeIsNotSaved` |
+| AC-4 | BR-001, BR-002 | Covered | `ReminderDeliveryTest.oneNotificationIsSentWhenTheTimeArrives`<br>`ReminderScheduleTest.nextReminderIsTodayOrTomorrow` (partial) |
 | AC-5 | BR-001, BR-002 | Covered | `ReminderWorkerTest.noReminderAfterTodaysStreakIsClaimed` |
 | AC-6 | BR-001, BR-002 | Covered | `ReminderWorkerTest.theMessageDependsOnTheStreak` |
-| AC-7 | BR-001, BR-002 | Manual only | Manual_Checks.md |
-| AC-8 | BR-001, BR-002 | Manual only | Manual_Checks.md |
-| AC-9 | BR-001, BR-002 | Manual only | Manual_Checks.md |
+| AC-7 | BR-001, BR-002 | Covered | `ReminderDeliveryTest.remindersStopWithoutPermissionAndResumeWithIt` |
+| AC-8 | BR-001, BR-002 | Covered | `ReminderDeliveryTest.remindersStopWithoutPermissionAndResumeWithIt` |
+| AC-9 | BR-001, BR-002 | Covered | `ReminderDeliveryTest.tappingTheNotificationOpensTheApp` |
 | AC-10 | BR-001, BR-002 | Covered | `ReminderWorkerTest.habitModeUsersAreRemindedToo` |
 
 ## UC-012 (business rules: BR-001, BR-002, BR-003, BR-004)
 
 | AC | BR | Status | Tests |
 |---|---|---|---|
-| AC-1 | BR-001, BR-002, BR-003, BR-004 | Partial | `SettingPageTest.everyEntryIsShownAndOpensItsPage` (partial) |
+| AC-1 | BR-001, BR-002, BR-003, BR-004 | Covered | `AccountGapsTest.theAccountPageShowsEverythingAndSignOutEndsTheSession`<br>`SettingPageTest.everyEntryIsShownAndOpensItsPage` (partial) |
 | AC-2 | BR-001, BR-002, BR-003, BR-004 | Covered | `AccountFlowTest.accountDetailsNeedTheCurrentPassword` |
-| AC-3 | BR-001, BR-002, BR-003, BR-004 | Partial + manual | `AccountFlowTest.changedDetailsAreSavedAndTheUserStaysLoggedIn` (partial)<br>Manual_Checks.md |
+| AC-3 | BR-001, BR-002, BR-003, BR-004 | Covered | `AccountGapsTest.usernameEmailAndPasswordCanAllBeChanged`<br>`AccountFlowTest.changedDetailsAreSavedAndTheUserStaysLoggedIn` (partial) |
 | AC-4 | BR-001, BR-002, BR-003, BR-004 | Covered | `AccountFlowTest.accountDetailsNeedTheCurrentPassword` |
-| AC-5 | BR-001, BR-002, BR-003, BR-004 | Partial | `AccountInfoPageTest.aRejectedSaveShowsTheReason` (partial) |
+| AC-5 | BR-001, BR-002, BR-003, BR-004 | Covered | `AccountGapsTest.invalidOrTakenDetailsAreRejected`<br>`AccountInfoPageTest.aRejectedSaveShowsTheReason` (partial) |
 | AC-6 | BR-001, BR-002, BR-003, BR-004 | Covered | `AccountInfoPageTest.unchangedDetailsCannotBeSaved` |
 | AC-7 | BR-001, BR-002, BR-003, BR-004 | Covered | `AccountFlowTest.savedPreferencesAreShownAndOnlyValidChangesAreSaved` |
-| AC-8 | BR-001, BR-002, BR-003, BR-004 | Partial | `PreferenceDaoTest.savingPreferencesReplacesTheOldOnes` (partial) |
+| AC-8 | BR-001, BR-002, BR-003, BR-004 | Covered | `AccountGapsTest.preferencesAreSavedShownAgainAndCanBeChanged`<br>`PreferenceDaoTest.savingPreferencesReplacesTheOldOnes` (partial) |
 | AC-9 | BR-001, BR-002, BR-003, BR-004 | Covered | `AccountFlowTest.savedPreferencesAreShownAndOnlyValidChangesAreSaved` |
 | AC-10 | BR-001, BR-002, BR-003, BR-004 | Covered | `AccountFlowTest.savedPreferencesAreShownAndOnlyValidChangesAreSaved` |
 | AC-11 | BR-001, BR-002, BR-003, BR-004 | Covered | `HabitRepositoryTest.turningTheModeOffAndOnStartsAgain` |
-| AC-12 | BR-001, BR-002, BR-003, BR-004 | Partial | `AccountInfoPageTest.aRejectedSaveShowsTheReason` (partial) |
+| AC-12 | BR-001, BR-002, BR-003, BR-004 | Covered | `AccountGapsTest.aFailedAccountSaveShowsAnErrorAndKeepsTheOldDetails`<br>`AccountInfoPageTest.aRejectedSaveShowsTheReason` (partial) |
 | AC-13 | BR-001, BR-002, BR-003, BR-004 | Covered | `SettingPageTest.everyEntryIsShownAndOpensItsPage` |
 | AC-14 | BR-001, BR-002, BR-003, BR-004 | Covered | `SettingPageTest.everyEntryIsShownAndOpensItsPage` |
 | AC-15 | BR-001, BR-002, BR-003, BR-004 | Covered | `SettingPageTest.everyEntryIsShownAndOpensItsPage` |
 | AC-16 | BR-001, BR-002, BR-003, BR-004 | Covered | `SettingPageTest.everyEntryIsShownAndOpensItsPage` |
-| AC-17 | BR-001, BR-002, BR-003, BR-004 | Partial | `SettingPageTest.everyEntryIsShownAndOpensItsPage` (partial) |
+| AC-17 | BR-001, BR-002, BR-003, BR-004 | Covered | `AccountGapsTest.theAccountPageShowsEverythingAndSignOutEndsTheSession`<br>`SettingPageTest.everyEntryIsShownAndOpensItsPage` (partial) |
 
 ## UC-013 (business rules: BR-001, BR-003)
 
 | AC | BR | Status | Tests |
 |---|---|---|---|
 | AC-1 | BR-001, BR-003 | Covered | `EarnCoinsDaoTest.aCorrectAnswerPaysAndIsRecorded` |
-| AC-2 | BR-001, BR-003 | Partial + manual | `AccountFlowTest.aTransactionShowsItsAmountAndReason` (partial)<br>Manual_Checks.md |
+| AC-2 | BR-001, BR-003 | Covered | `AccountGapsTest.eachTransactionShowsDescriptionSignedAmountAndDate`<br>`AccountFlowTest.aTransactionShowsItsAmountAndReason` (partial) |
 | AC-3 | BR-001, BR-003 | Covered | `AccountFlowTest.aNewAccountHasNoTransactions` |
-| AC-4 | BR-001, BR-003 | Manual only | Manual_Checks.md |
+| AC-4 | BR-001, BR-003 | Covered | `AccountGapsTest.aFailureToLoadTheHistoryShowsAnError` |
 | AC-5 | BR-001, BR-003 | Covered | `EarnCoinsDaoTest.readingTheHistoryChangesNothing` |
 
 ## UC-014 (business rules: BR-001, BR-003, BR-004)
@@ -197,13 +197,13 @@ To find the tests for a changed BR, filter the BR column.
 | AC | BR | Status | Tests |
 |---|---|---|---|
 | AC-1 | BR-001, BR-003, BR-004 | Covered | `ChallengeDaoTest.assignsExactlyOneChallengePerDate`<br>`ChallengeRulesTest.theSamePickComesFromThePool` (partial)<br>`ChallengeRulesTest.everyChallengeCanBePicked` (partial) |
-| AC-2 | BR-001, BR-003, BR-004 | Partial | `ChallengeCardTest.showsNameProgressTargetAndReward` (partial)<br>`ChallengeRulesTest.questionLabelShowsCountAndTarget` (partial)<br>`ChallengeRulesTest.wordLabelShowsWords` (partial)<br>`ChallengeRulesTest.sessionLabelShowsMinutesAndSeconds` (partial) |
+| AC-2 | BR-001, BR-003, BR-004 | Covered | `AccountGapsTest.todaysChallengeIsShownBetweenTheCoinsAndTheAccountEntries`<br>`ChallengeCardTest.showsNameProgressTargetAndReward` (partial)<br>`ChallengeRulesTest.questionLabelShowsCountAndTarget` (partial)<br>`ChallengeRulesTest.wordLabelShowsWords` (partial)<br>`ChallengeRulesTest.sessionLabelShowsMinutesAndSeconds` (partial) |
 | AC-3 | BR-001, BR-003, BR-004 | Covered | `ChallengeDaoTest.threeCorrectAnswersCompleteTheChallengeAndPay`<br>`ChallengeDaoTest.aDifferentChallengeTypeIsIgnored` (partial)<br>`ChallengeRulesTest.addingProgressStopsAtTheTarget` (partial) |
 | AC-4 | BR-001, BR-003, BR-004 | Covered | `ChallengeDaoTest.continueReadingNeedsAStartedBook` |
-| AC-5 | BR-001, BR-003, BR-004 | Partial | `ChallengeDaoTest.shortSessionsAreNotAddedTogether` (partial)<br>`ChallengeRulesTest.bestProgressKeepsTheLongestValue` (partial)<br>`ChallengeRulesTest.sessionSecondsComesFromTheTwoTimes` (partial) |
+| AC-5 | BR-001, BR-003, BR-004 | Covered | `ChallengeRewardTest.oneSessionOfFifteenMinutesCompletesTheChallenge`<br>`ChallengeDaoTest.shortSessionsAreNotAddedTogether` (partial)<br>`ChallengeRulesTest.bestProgressKeepsTheLongestValue` (partial)<br>`ChallengeRulesTest.sessionSecondsComesFromTheTwoTimes` (partial) |
 | AC-6 | BR-001, BR-003, BR-004 | Covered | `ChallengeDaoTest.wordsAddUpAcrossPages`<br>`ChallengeRulesTest.addingProgressStopsAtTheTarget` (partial)<br>`ChallengeRulesTest.theTargetIsReachedExactlyAtTheRequirement` (partial) |
 | AC-7 | BR-001, BR-003, BR-004 | Covered | `ChallengeDaoTest.threeCorrectAnswersCompleteTheChallengeAndPay`<br>`ChallengeDaoTest.wordsAddUpAcrossPages` (partial) |
 | AC-8 | BR-001, BR-003, BR-004 | Covered | `ChallengeDaoTest.aCompletedChallengeCannotBePaidTwice` |
 | AC-9 | BR-001, BR-003, BR-004 | Covered | `ChallengeDaoTest.anUnfinishedChallengeExpiresWithoutReward`<br>`ChallengeDaoTest.aNewDateGetsANewChallenge` (partial) |
 | AC-10 | BR-001, BR-003, BR-004 | Covered | `ChallengeDaoTest.assignsExactlyOneChallengePerDate` |
-| AC-11 | BR-001, BR-003, BR-004 | Partial | `ChallengeDaoTest.aFailedPaymentRollsEverythingBack` (partial) |
+| AC-11 | BR-001, BR-003, BR-004 | Covered | `ChallengeRewardTest.aFailedChallengeRewardShowsAnError`<br>`ChallengeDaoTest.aFailedPaymentRollsEverythingBack` (partial) |

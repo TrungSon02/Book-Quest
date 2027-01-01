@@ -50,6 +50,19 @@ class ReadingQuizSessionTest {
         assertTrue(s.openOnNext())
     }
 
+    // AC: UC-007/AC-1
+    @Test fun onlyPagesReadForLongEnoughCount() {
+        val s = session()
+        read(s, 0)
+        show(s, 1)
+        skip(s, 1)
+        assertFalse(s.openOnNext())
+        val t = session()
+        read(t, 0)
+        read(t, 1)
+        assertTrue(t.openOnNext())
+    }
+
     // AC: UC-007/AC-4
     @Test fun skippingAnUnreadPageStartsANewPassage() {
         val s = session()

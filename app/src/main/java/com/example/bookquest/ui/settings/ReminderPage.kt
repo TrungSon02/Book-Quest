@@ -1,5 +1,6 @@
 package com.example.bookquest.ui.settings
 
+import com.example.bookquest.reminder.saveReminderTime
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -93,7 +94,7 @@ private fun ReminderPicker(user: UserEntity) {
                 message = null
                 try {
                     val time = "%02d:%02d".format(Locale.US, state.hour, state.minute)
-                    userDao.setReminderTime(user.id!!, time)
+                    require(saveReminderTime(userDao, user.id!!, time))
                     ReminderScheduler.schedule(
                         context, time, user.timezone, ExistingWorkPolicy.REPLACE
                     )

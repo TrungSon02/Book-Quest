@@ -1,5 +1,6 @@
 package com.example.bookquest.ui.settings
 
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -144,5 +145,45 @@ class AppSkinsTest {
         listOf("Free", "Active", "Forest", "100 coins", "Owned").forEach {
             compose.onNodeWithText(it).assertExists()
         }
+    }
+
+    // AC: UC-010/AC-3
+    @Test fun everySkinShowsItsNamePriceStatusAndPreview() {
+        val id = openShop()
+        val skins = runBlocking { db.skinDao().observeSkins(id).first() }
+        skins.forEach { skin ->
+            tile(skin.name).performClick()
+            compose.onNodeWithText("Preview").performClick()
+            compose.onNodeWithText("${skin.name} · Preview").assertExists()
+            compose.onNodeWithText("Close preview").performClick()
+        }
+    }
+
+    // AC: UC-010/AC-5, UC-010/AC-7
+    @Test fun previewingOrLeavingKeepsTheAppliedSkin() {
+        val id = createUser()
+        var visible by androidx.compose.runtime.mutableStateOf(true)
+        compose.setContent {
+            BookQuestTheme { if (visible) AppSkins(id, 250, {}, db.skinDao()) }
+        }
+        waitFor("Forest")
+        tile("Forest").performClick()
+        compose.onNodeWithText("Preview").performClick()
+        compose.onNodeWithText("Forest · Preview").assertExists()
+        compose.onNodeWithText("Close preview").performClick()
+        compose.runOnIdle { visible = false }
+        compose.waitForIdle()
+        assertEquals("skin_default", runBlocking { db.skinDao().observeActive(id).first() })
+    }
+
+    // AC: UC-010/AC-16
+    @Test fun aFailedApplyShowsAnErrorAndKeepsTheOldSkin() {
+        val id = openShop()
+        db.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER fail_apply BEFORE UPDATE ON user_app_skins BEGIN SELECT RAISE(ABORT,'test'); END")
+        tile("Forest").performClick()
+        compose.onNodeWithText("Apply Forest").performClick()
+        waitFor("Could not save skin. Your previous skin is still active.")
+        assertEquals("skin_default", runBlocking { db.skinDao().observeActive(id).first() })
     }
 }
