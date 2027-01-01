@@ -1,5 +1,8 @@
 package com.example.bookquest.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -244,7 +247,8 @@ private fun HabitModeCard(
 ) {
     Card(
         onClick = { onToggle(!enabled) },
-        modifier = Modifier.fillMaxWidth(),
+        // Tells screen readers and tests whether the mode is on
+        modifier = Modifier.fillMaxWidth().semantics { toggleableState = ToggleableState(enabled) },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(

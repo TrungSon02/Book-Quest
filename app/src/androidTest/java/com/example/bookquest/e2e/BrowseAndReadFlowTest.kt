@@ -28,6 +28,13 @@ class BrowseAndReadFlowTest : AppTestBase() {
         waitFor(pageLabel)
     }
 
+    // Home keeps its scroll position, so the Continue section can be added above the screen
+    private fun scrollHomeToTop() {
+        waitFor(hasScrollToIndexAction())
+        compose.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(0)
+        compose.waitForIdle()
+    }
+
     private fun nextPage() {
         val before = textOf(pageLabel)
         clickIcon("Next page")
@@ -95,6 +102,7 @@ class BrowseAndReadFlowTest : AppTestBase() {
         val size = textOf(sizeLabel)
         val page = textOf(pageLabel)
         clickIcon("Back to home")
+        scrollHomeToTop()
         see("Continue Your Quest!")
         click("The Hobbit")
         assertEquals(size, textOf(sizeLabel))
@@ -121,6 +129,7 @@ class BrowseAndReadFlowTest : AppTestBase() {
         click("A+")
         assertNotEquals(firstSize, textOf(sizeLabel))
         clickIcon("Back to home")
+        scrollHomeToTop()
         clickIcon("Remove The Hobbit from Continue Your Quest")
         click("Remove")
         compose.waitUntil(10_000) {
