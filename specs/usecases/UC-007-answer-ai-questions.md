@@ -40,7 +40,7 @@
    - One question.
    - Four answer options (A, B, C, D).
    - Exactly one correct answer.
-7. When the user clicks Next Page and the question of a completed passage is ready, the system displays it in a pop-up in the center of the Reading Page. This is normally the click that leaves the passage's last page.
+7. When the user clicks Next Page and the question of a completed passage is ready, the system displays it in a pop-up on the Reading Page. This is normally the click that leaves the passage's last page.
 8. The user selects one answer and submits it.
 9. The system evaluates the answer, shows the correct answer, and indicates whether the user's answer was correct or incorrect.
 10. The user selects Continue Reading to close the pop-up and resume reading.
@@ -127,7 +127,7 @@ And exactly one correct answer.
 
 Given a passage is completed and its question is ready,
 When the user selects Next Page,
-Then the system displays the question in a pop-up centered on the Reading Page.
+Then the system displays the question in a pop-up on the Reading Page.
 
 ### AC-7: Submit Answer and Display Result
 
