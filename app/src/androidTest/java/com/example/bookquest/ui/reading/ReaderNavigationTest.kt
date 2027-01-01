@@ -51,14 +51,22 @@ class ReaderNavigationTest {
         see("First chapter text.")
     }
 
-    // AC-partial: UC-004/AC-6, UC-004/AC-7
-    @Test fun textSizeButtonsChangeTheSize() {
+    private fun size(): Int {
+        see("%")
+        return compose.onNode(androidx.compose.ui.test.hasText("%", substring = true)).fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.Text].first().text
+            .filter { it.isDigit() }.toInt()
+    }
+
+    // AC: UC-004/AC-6, UC-004/AC-7
+    @Test fun textSizeButtonsMakeTextLargerAndSmaller() {
         show()
-        see("100%")
+        val start = size()
         compose.onNodeWithText("A+").performClick()
-        compose.onNodeWithText("100%").assertDoesNotExist()
+        val larger = size()
+        org.junit.Assert.assertTrue(larger > start)
         compose.onNodeWithText("A-").performClick()
-        see("100%")
+        org.junit.Assert.assertTrue(size() < larger)
     }
 
     // AC: UC-004/AC-8

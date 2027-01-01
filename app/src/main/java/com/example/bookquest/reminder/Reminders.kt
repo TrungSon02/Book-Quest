@@ -28,6 +28,17 @@ object ReminderUser {
     fun get(c: Context): Long? = prefs(c).getLong("user_id", -1L).takeIf { it != -1L }
 }
 
+// Set by tests only: pretends notifications are allowed or blocked
+@Volatile
+internal var notificationsOverride: Boolean? = null
+
+// Saves the time only if it is a real time of day
+suspend fun saveReminderTime(userDao: data.dao.UserDao, userId: Long, time: String): Boolean {
+    if (runCatching { java.time.LocalTime.parse(time) }.isFailure) return false
+    userDao.setReminderTime(userId, time)
+    return true
+}
+
 object ReminderScheduler {
     fun delayMillis(time: String, now: ZonedDateTime): Long {
         var next = now.with(LocalTime.parse(time))
@@ -78,7 +89,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) :
     @SuppressLint("MissingPermission") // checked by areNotificationsEnabled()
     private fun show(c: Context, message: String) {
         val manager = NotificationManagerCompat.from(c)
-        if (!manager.areNotificationsEnabled()) return
+        if (!(notificationsOverride ?: manager.areNotificationsEnabled())) return
         manager.createNotificationChannel(NotificationChannel(
             CHANNEL, "Reading reminders", NotificationManager.IMPORTANCE_DEFAULT))
         val intent = Intent(c, MainActivity::class.java)
