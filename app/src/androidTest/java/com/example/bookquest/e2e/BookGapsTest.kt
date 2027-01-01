@@ -51,6 +51,13 @@ class BookGapsTest : AppTestBase() {
 
     private fun readAndReturn(author: String, title: String) {
         search(author)
+        // The Continue section can push the result off screen, so scroll the grid to it
+        compose.waitUntil(20_000) {
+            runCatching {
+                compose.onAllNodes(hasScrollToIndexAction()).onFirst()
+                    .performScrollToNode(hasText(title) and hasClickAction())
+            }.isSuccess
+        }
         click(title)
         waitFor(hasContentDescription("Next page"))
         waitFor(hasText("Page ", substring = true))
@@ -71,10 +78,16 @@ class BookGapsTest : AppTestBase() {
         readAndReturn("James Clear", "Atomic Habits")
         search("")
         compose.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(0)
+        // The row keeps its scroll position, so go to its start before checking the order
+        val row = compose.onAllNodes(hasScrollToIndexAction())[1]
+        row.performScrollToIndex(0)
         waitFor(remove("Atomic Habits"))
         val newest = compose.onNode(remove("Atomic Habits")).fetchSemanticsNode().positionInRoot.x
-        val older = compose.onNode(remove("The Hobbit")).fetchSemanticsNode().positionInRoot.x
-        assertTrue(newest < older)
+        val older = compose.onAllNodes(remove("The Hobbit")).fetchSemanticsNodes().firstOrNull()
+        // If the older card is not built at all, it is further right
+        if (older != null) assertTrue(newest < older.positionInRoot.x)
+        else row.performScrollToNode(remove("The Hobbit"))
+        row.performScrollToIndex(0)
         click(remove("Atomic Habits"))
         click("Remove")
         waitFor(remove("The Hobbit"))

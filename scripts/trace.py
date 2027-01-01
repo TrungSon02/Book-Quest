@@ -19,7 +19,7 @@ for f in sorted((ROOT / "specs/usecases").glob("UC-*.md")):
 errors = []
 manual = {}
 checks = ROOT / "specs/testing/Manual_Checks.md"
-for uc, n, step in re.findall(r"^- (UC-\d{3})/AC-(\d+): (.*)$", checks.read_text(encoding="utf-8"), re.M):
+for uc, n, step in re.findall(r"^- (UC-\d{3})/AC-(\d+): (.*)$", checks.read_text(encoding="utf-8") if checks.exists() else "", re.M):
     if (uc, int(n)) in acs:
         manual[(uc, int(n))] = step
     else:

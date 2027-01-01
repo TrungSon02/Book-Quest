@@ -37,7 +37,8 @@ class RewardMessagesTest {
     private fun balance(id: Long) = runBlocking { database.userDao().getUserById(id)!!.coinBalance }
 
     private fun answer(id: Long, correct: Boolean = true) {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync { rewards.onQuestionAnswered(id, correct) }
+        val model = rewards
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { model.onQuestionAnswered(id, correct) }
         Thread.sleep(2_000)
     }
 
