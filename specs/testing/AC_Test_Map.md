@@ -8,8 +8,8 @@ To find the tests for a changed BR, filter the BR column.
 
 | AC | BR | Status | Tests |
 |---|---|---|---|
-| AC-1 | BR-001 | Partial | `AuthRepositoryTest.login_supportsUsernameOrEmail` (partial) |
-| AC-2 | BR-001 | Manual only | Manual_Checks.md |
+| AC-1 | BR-001 | Partial | `AccountFlowTest.preferencesAreAskedOnceThenLoginOpensHome` (partial)<br>`AuthRepositoryTest.login_supportsUsernameOrEmail` (partial) |
+| AC-2 | BR-001 | Covered | `AccountFlowTest.preferencesAreAskedOnceThenLoginOpensHome` |
 | AC-3 | BR-001 | Covered | `AuthRepositoryTest.login_supportsUsernameOrEmail` |
 | AC-4 | BR-001 | Covered | `AuthRepositoryTest.login_supportsUsernameOrEmail` |
 | AC-5 | BR-001 | Partial | `AuthRepositoryTest.passwordHasher_hashesAndVerifiesWithoutStoringPlaintext` (partial)<br>`AuthRepositoryTest.login_supportsUsernameOrEmail` (partial) |
@@ -23,32 +23,32 @@ To find the tests for a changed BR, filter the BR column.
 
 | AC | BR | Status | Tests |
 |---|---|---|---|
-| AC-1 | BR-001 | Manual only | Manual_Checks.md |
-| AC-2 | BR-001 | Manual only | Manual_Checks.md |
+| AC-1 | BR-001 | Covered | `AccountFlowTest.preferencePageShowsChoicesAndRejectsMissingOnes` |
+| AC-2 | BR-001 | Covered | `PreferencePageTest.habitModeIsOnForANewUser` |
 | AC-3 | BR-001 | Partial | `PreferenceDaoTest.savingPreferencesReplacesTheOldOnes` (partial) |
 | AC-4 | BR-001 | Partial | `PreferenceDaoTest.savingPreferencesReplacesTheOldOnes` (partial) |
-| AC-5 | BR-001 | Manual only | Manual_Checks.md |
-| AC-6 | BR-001 | Manual only | Manual_Checks.md |
+| AC-5 | BR-001 | Covered | `AccountFlowTest.preferencePageShowsChoicesAndRejectsMissingOnes` |
+| AC-6 | BR-001 | Covered | `AccountFlowTest.aFailedSaveShowsAnErrorAndCanBeRetried` |
 
 ## UC-003 (business rules: BR-001)
 
 | AC | BR | Status | Tests |
 |---|---|---|---|
-| AC-1 | BR-001 | Manual only | Manual_Checks.md |
+| AC-1 | BR-001 | Covered | `BrowseAndReadFlowTest.recommendationsAreOnAndSearchMatchesTitleOrAuthor` |
 | AC-2 | BR-001 | Partial | `BrowseLogicTest.rankingDecidesTheOrder` (partial) |
 | AC-3 | BR-001 | Covered | `BrowseLogicTest.withoutRankingBooksAreAlphabetical` |
 | AC-4 | BR-001 | Partial | `BrowseLogicTest.rankingDecidesTheOrder` (partial) |
-| AC-5 | BR-001 | Manual only | Manual_Checks.md |
-| AC-6 | BR-001 | Manual only | Manual_Checks.md |
-| AC-7 | BR-001 | Manual only | Manual_Checks.md |
-| AC-8 | BR-001 | Manual only | Manual_Checks.md |
+| AC-5 | BR-001 | Covered | `BrowseAndReadFlowTest.recommendationsAreOnAndSearchMatchesTitleOrAuthor` |
+| AC-6 | BR-001 | Covered | `BrowseAndReadFlowTest.filtersCombineWithSearch` |
+| AC-7 | BR-001 | Covered | `BrowseAndReadFlowTest.filtersCombineWithSearch` |
+| AC-8 | BR-001 | Covered | `BrowseAndReadFlowTest.aLockedBookAsksForAPurchase` |
 
 ## UC-004 (business rules: BR-001, BR-002, BR-004)
 
 | AC | BR | Status | Tests |
 |---|---|---|---|
-| AC-1 | BR-001, BR-002, BR-004 | Manual only | Manual_Checks.md |
-| AC-2 | BR-001, BR-002, BR-004 | Manual only | Manual_Checks.md |
+| AC-1 | BR-001, BR-002, BR-004 | Covered | `BrowseAndReadFlowTest.aNewBookOpensAtTheFirstPage` |
+| AC-2 | BR-001, BR-002, BR-004 | Covered | `BrowseAndReadFlowTest.choosingAChapterOpensItsFirstPage` |
 | AC-3 | BR-001, BR-002, BR-004 | Covered | `ReaderNavigationTest.pagesCrossChaptersAndStopAtTheEnds` |
 | AC-4 | BR-001, BR-002, BR-004 | Covered | `ReaderNavigationTest.pagesCrossChaptersAndStopAtTheEnds` |
 | AC-5 | BR-001, BR-002, BR-004 | Covered | `ReaderNavigationTest.pagesCrossChaptersAndStopAtTheEnds` |
@@ -62,13 +62,13 @@ To find the tests for a changed BR, filter the BR column.
 |---|---|---|---|
 | AC-1 | BR-001, BR-004 | Partial | `ContinueReadingDaoTest.newestBookComesFirstAndClearingRemovesOnlyThatBook` (partial) |
 | AC-2 | BR-001, BR-004 | Partial | `ContinueReadingDaoTest.newestBookComesFirstAndClearingRemovesOnlyThatBook` (partial) |
-| AC-3 | BR-001, BR-004 | Manual only | Manual_Checks.md |
-| AC-4 | BR-001, BR-004 | Manual only | Manual_Checks.md |
-| AC-5 | BR-001, BR-004 | Manual only | Manual_Checks.md |
-| AC-6 | BR-001, BR-004 | Manual only | Manual_Checks.md |
+| AC-3 | BR-001, BR-004 | Covered | `BrowseAndReadFlowTest.aNewBookOpensAtTheFirstPage` |
+| AC-4 | BR-001, BR-004 | Covered | `BrowseAndReadFlowTest.pageAndTextSizeAreRestored` |
+| AC-5 | BR-001, BR-004 | Partial + manual | `BrowseAndReadFlowTest.progressIsSavedWithoutLeavingTheReader` (partial)<br>Manual_Checks.md |
+| AC-6 | BR-001, BR-004 | Covered | `BrowseAndReadFlowTest.pageAndTextSizeAreRestored` |
 | AC-7 | BR-001, BR-004 | Partial | `ContinueReadingDaoTest.newestBookComesFirstAndClearingRemovesOnlyThatBook` (partial) |
 | AC-8 | BR-001, BR-004 | Partial | `ContinueReadingDaoTest.newestBookComesFirstAndClearingRemovesOnlyThatBook` (partial) |
-| AC-9 | BR-001, BR-004 | Manual only | Manual_Checks.md |
+| AC-9 | BR-001, BR-004 | Covered | `BrowseAndReadFlowTest.aClearedBookStartsAgain` |
 
 ## UC-006 (business rules: BR-001, BR-002, BR-004)
 
@@ -88,9 +88,9 @@ To find the tests for a changed BR, filter the BR column.
 | AC-3 | BR-001, BR-002, BR-003, BR-004 | Covered | `ReadingQuizSessionTest.theQuestionWaitsUntilTheWholePassageIsRead` |
 | AC-4 | BR-001, BR-002, BR-003, BR-004 | Covered | `ReadingQuizSessionTest.skippingAnUnreadPageStartsANewPassage` |
 | AC-5 | BR-001, BR-002, BR-003, BR-004 | Manual only | Manual_Checks.md |
-| AC-6 | BR-001, BR-002, BR-003, BR-004 | Partial + manual | `ReadingQuizSessionTest.theQuestionWaitsUntilTheWholePassageIsRead` (partial)<br>Manual_Checks.md |
-| AC-7 | BR-001, BR-002, BR-003, BR-004 | Partial + manual | `ReadingQuizSessionTest.aQuestionCanOnlyBeAnsweredOnce` (partial)<br>Manual_Checks.md |
-| AC-8 | BR-001, BR-002, BR-003, BR-004 | Partial + manual | `ReadingQuizSessionTest.aQuestionCanOnlyBeAnsweredOnce` (partial)<br>Manual_Checks.md |
+| AC-6 | BR-001, BR-002, BR-003, BR-004 | Covered | `QuestionDialogTest.showsTheResultThenResumesReading`<br>`ReadingQuizSessionTest.theQuestionWaitsUntilTheWholePassageIsRead` (partial) |
+| AC-7 | BR-001, BR-002, BR-003, BR-004 | Covered | `QuestionDialogTest.showsTheResultThenResumesReading`<br>`ReadingQuizSessionTest.aQuestionCanOnlyBeAnsweredOnce` (partial) |
+| AC-8 | BR-001, BR-002, BR-003, BR-004 | Covered | `QuestionDialogTest.showsTheResultThenResumesReading`<br>`ReadingQuizSessionTest.aQuestionCanOnlyBeAnsweredOnce` (partial) |
 | AC-9 | BR-001, BR-002, BR-003, BR-004 | Covered | `ReadingQuizSessionTest.aFailedGenerationRetriesTheSamePassage` |
 | AC-10 | BR-001, BR-002, BR-003, BR-004 | Covered | `ReadingQuizSessionTest.theQuestionWaitsUntilTheWholePassageIsRead` |
 | AC-11 | BR-001, BR-002, BR-003, BR-004 | Covered | `ReadingQuizSessionTest.rereadingKeepsThePassage`<br>`PageReadingTrackerTest.creditOnceAndReread` (partial) |
@@ -101,7 +101,7 @@ To find the tests for a changed BR, filter the BR column.
 
 | AC | BR | Status | Tests |
 |---|---|---|---|
-| AC-1 | BR-001, BR-002, BR-003, BR-004 | Manual only | Manual_Checks.md |
+| AC-1 | BR-001, BR-002, BR-003, BR-004 | Covered | `AccountFlowTest.habitProgressShowsStageAndDay` |
 | AC-2 | BR-001, BR-002, BR-003, BR-004 | Covered | `HabitRepositoryTest.openingTheAppCompletesAnInitialDayOnce`<br>`HabitRulesTest.completingADayMovesToTheNextDay` (partial) |
 | AC-3 | BR-001, BR-002, BR-003, BR-004 | Covered | `HabitRepositoryTest.daySevenAdvancesAndReadingNeeds200Words`<br>`HabitRulesTest.completingADayMovesToTheNextDay` (partial) |
 | AC-4 | BR-001, BR-002, BR-003, BR-004 | Covered | `HabitRepositoryTest.answersFinishTheNormalStageAndTheProgram`<br>`HabitRulesTest.completingADayMovesToTheNextDay` (partial) |
@@ -118,8 +118,8 @@ To find the tests for a changed BR, filter the BR column.
 | AC-1 | BR-001, BR-002, BR-003 | Covered | `EarnCoinsDaoTest.aCorrectAnswerPaysAndIsRecorded`<br>`CoinRulesTest.threeToSevenDaysEarnTwentyCoins` (partial)<br>`CoinRulesTest.eightToFourteenDaysEarnFortyCoins` (partial)<br>`CoinRulesTest.fifteenOrMoreDaysEarnSixtyCoins` (partial) |
 | AC-2 | BR-001, BR-002, BR-003 | Covered | `EarnCoinsDaoTest.aCorrectAnswerPaysAndIsRecorded` |
 | AC-3 | BR-001, BR-002, BR-003 | Covered | `EarnCoinsDaoTest.aCorrectAnswerPaysAndIsRecorded` |
-| AC-4 | BR-001, BR-002, BR-003 | Manual only | Manual_Checks.md |
-| AC-5 | BR-001, BR-002, BR-003 | Manual only | Manual_Checks.md |
+| AC-4 | BR-001, BR-002, BR-003 | Partial + manual | `RewardBannerTest.aNoticeAppearsAndGoesAwayByItself` (partial)<br>Manual_Checks.md |
+| AC-5 | BR-001, BR-002, BR-003 | Covered | `RewardBannerTest.aNoticeAppearsAndGoesAwayByItself` |
 | AC-6 | BR-001, BR-002, BR-003 | Partial | `StreakRulesTest.claimedTodayCannotBeClaimedAgain` (partial) |
 | AC-7 | BR-001, BR-002, BR-003 | Partial | `EarnCoinsDaoTest.aNewUserHasNoCoinsOrTransactions` (partial) |
 | AC-8 | BR-001, BR-002, BR-003 | Partial | `EarnCoinsDaoTest.aFailedRewardChangesNothing` (partial) |
@@ -149,31 +149,31 @@ To find the tests for a changed BR, filter the BR column.
 
 | AC | BR | Status | Tests |
 |---|---|---|---|
-| AC-1 | BR-001, BR-002 | Manual only | Manual_Checks.md |
+| AC-1 | BR-001, BR-002 | Covered | `AccountFlowTest.theDefaultReminderTimeIsFivePm` |
 | AC-2 | BR-001, BR-002 | Partial | `ReminderScheduleTest.nextReminderIsTodayOrTomorrow` (partial) |
 | AC-3 | BR-001, BR-002 | Manual only | Manual_Checks.md |
 | AC-4 | BR-001, BR-002 | Partial | `ReminderScheduleTest.nextReminderIsTodayOrTomorrow` (partial) |
-| AC-5 | BR-001, BR-002 | Manual only | Manual_Checks.md |
-| AC-6 | BR-001, BR-002 | Manual only | Manual_Checks.md |
+| AC-5 | BR-001, BR-002 | Covered | `ReminderWorkerTest.noReminderAfterTodaysStreakIsClaimed` |
+| AC-6 | BR-001, BR-002 | Covered | `ReminderWorkerTest.theMessageDependsOnTheStreak` |
 | AC-7 | BR-001, BR-002 | Manual only | Manual_Checks.md |
 | AC-8 | BR-001, BR-002 | Manual only | Manual_Checks.md |
 | AC-9 | BR-001, BR-002 | Manual only | Manual_Checks.md |
-| AC-10 | BR-001, BR-002 | Manual only | Manual_Checks.md |
+| AC-10 | BR-001, BR-002 | Covered | `ReminderWorkerTest.habitModeUsersAreRemindedToo` |
 
 ## UC-012 (business rules: BR-001, BR-002, BR-003, BR-004)
 
 | AC | BR | Status | Tests |
 |---|---|---|---|
 | AC-1 | BR-001, BR-002, BR-003, BR-004 | Partial | `SettingPageTest.everyEntryIsShownAndOpensItsPage` (partial) |
-| AC-2 | BR-001, BR-002, BR-003, BR-004 | Manual only | Manual_Checks.md |
-| AC-3 | BR-001, BR-002, BR-003, BR-004 | Manual only | Manual_Checks.md |
-| AC-4 | BR-001, BR-002, BR-003, BR-004 | Manual only | Manual_Checks.md |
+| AC-2 | BR-001, BR-002, BR-003, BR-004 | Covered | `AccountFlowTest.accountDetailsNeedTheCurrentPassword` |
+| AC-3 | BR-001, BR-002, BR-003, BR-004 | Partial + manual | `AccountFlowTest.changedDetailsAreSavedAndTheUserStaysLoggedIn` (partial)<br>Manual_Checks.md |
+| AC-4 | BR-001, BR-002, BR-003, BR-004 | Covered | `AccountFlowTest.accountDetailsNeedTheCurrentPassword` |
 | AC-5 | BR-001, BR-002, BR-003, BR-004 | Partial | `AccountInfoPageTest.aRejectedSaveShowsTheReason` (partial) |
 | AC-6 | BR-001, BR-002, BR-003, BR-004 | Covered | `AccountInfoPageTest.unchangedDetailsCannotBeSaved` |
-| AC-7 | BR-001, BR-002, BR-003, BR-004 | Manual only | Manual_Checks.md |
+| AC-7 | BR-001, BR-002, BR-003, BR-004 | Covered | `AccountFlowTest.savedPreferencesAreShownAndOnlyValidChangesAreSaved` |
 | AC-8 | BR-001, BR-002, BR-003, BR-004 | Partial | `PreferenceDaoTest.savingPreferencesReplacesTheOldOnes` (partial) |
-| AC-9 | BR-001, BR-002, BR-003, BR-004 | Manual only | Manual_Checks.md |
-| AC-10 | BR-001, BR-002, BR-003, BR-004 | Manual only | Manual_Checks.md |
+| AC-9 | BR-001, BR-002, BR-003, BR-004 | Covered | `AccountFlowTest.savedPreferencesAreShownAndOnlyValidChangesAreSaved` |
+| AC-10 | BR-001, BR-002, BR-003, BR-004 | Covered | `AccountFlowTest.savedPreferencesAreShownAndOnlyValidChangesAreSaved` |
 | AC-11 | BR-001, BR-002, BR-003, BR-004 | Covered | `HabitRepositoryTest.turningTheModeOffAndOnStartsAgain` |
 | AC-12 | BR-001, BR-002, BR-003, BR-004 | Partial | `AccountInfoPageTest.aRejectedSaveShowsTheReason` (partial) |
 | AC-13 | BR-001, BR-002, BR-003, BR-004 | Covered | `SettingPageTest.everyEntryIsShownAndOpensItsPage` |
@@ -187,8 +187,8 @@ To find the tests for a changed BR, filter the BR column.
 | AC | BR | Status | Tests |
 |---|---|---|---|
 | AC-1 | BR-001, BR-003 | Covered | `EarnCoinsDaoTest.aCorrectAnswerPaysAndIsRecorded` |
-| AC-2 | BR-001, BR-003 | Manual only | Manual_Checks.md |
-| AC-3 | BR-001, BR-003 | Manual only | Manual_Checks.md |
+| AC-2 | BR-001, BR-003 | Partial + manual | `AccountFlowTest.aTransactionShowsItsAmountAndReason` (partial)<br>Manual_Checks.md |
+| AC-3 | BR-001, BR-003 | Covered | `AccountFlowTest.aNewAccountHasNoTransactions` |
 | AC-4 | BR-001, BR-003 | Manual only | Manual_Checks.md |
 | AC-5 | BR-001, BR-003 | Covered | `EarnCoinsDaoTest.readingTheHistoryChangesNothing` |
 

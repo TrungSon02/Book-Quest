@@ -23,7 +23,13 @@ internal object QuizApi {
         .retryOnConnectionFailure(false)
         .build()
 
-    suspend fun generate(passage: String): GeneratedQuiz = suspendCancellableCoroutine { continuation ->
+    // Set by tests only, so they do not depend on the live quiz server
+    @Volatile
+    var fake: (suspend (String) -> GeneratedQuiz)? = null
+
+    suspend fun generate(passage: String): GeneratedQuiz = fake?.invoke(passage) ?: request(passage)
+
+    private suspend fun request(passage: String): GeneratedQuiz = suspendCancellableCoroutine { continuation ->
         val body = JSONObject().put("passage", passage).toString()
             .toRequestBody("application/json; charset=utf-8".toMediaType())
         val request = Request.Builder().url(BuildConfig.QUIZ_BASE_URL + "/generate").post(body).build()
